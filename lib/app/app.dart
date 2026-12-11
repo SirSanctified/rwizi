@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rw_ui/rw_ui.dart';
 
-import '../features/gallery/view/foundations_page.dart';
+import '../features/welcome/view/welcome_page.dart';
 import 'settings_cubit.dart';
 
 /// The root widget: theme, theme mode and, for now, the Foundations page.
@@ -32,7 +32,7 @@ class RwiziApp extends StatelessWidget {
             // between the two themes, which is what RwTokens.lerp is for.
             themeMode: themeMode,
             // Replaced by AppGate once sign-in exists.
-            home: const FoundationsPage(),
+            home: const WelcomePage(),
           );
         },
       ),
