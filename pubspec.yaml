@@ -1,15 +1,22 @@
 name: rwizi
-description: "A new Flutter project."
-publish_to: 'none'
+description: "Use a clear architecture and say in your README which patterns you used and why (for example repository, adapter, strategy, state management choice)."
+publish_to: "none"
 version: 0.1.0+1
 
 environment:
   sdk: ^3.14.2
 
 dependencies:
+  camera: ^0.12.2
+  cryptography: ^2.9.0
+  file_picker: ^13.6.1
   flutter:
     sdk: flutter
+  flutter_bloc: ^9.1.3
+  flutter_secure_storage: ^11.2.0
+  local_auth: ^3.0.3
   material_ui: ^1.1.0
+  permission_handler: ^13.1.1
 
 dev_dependencies:
   flutter_test:
@@ -18,3 +25,22 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-ExtraLight.otf
+          weight: 200
+        - asset: assets/fonts/Manrope-Light.otf
+          weight: 300
+        - asset: assets/fonts/Manrope-Regular.otf
+          weight: 400
+        - asset: assets/fonts/Manrope-Medium.otf
+          weight: 500
+        - asset: assets/fonts/Manrope-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Manrope-Bold.otf
+          weight: 700
+        - asset: assets/fonts/Manrope-ExtraBold.otf
+          weight: 800
