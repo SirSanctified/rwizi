@@ -1,0 +1,11 @@
+/// Rwizi's design system: tokens, theme and, later, the ten components.
+///
+/// Apps import this one file. Everything under src/ is private to the
+/// package unless it is exported here.
+library;
+
+export 'src/theme/contrast.dart';
+export 'src/theme/rw_metrics.dart';
+export 'src/theme/rw_theme.dart';
+export 'src/theme/rw_tokens.dart';
+export 'src/theme/rw_type.dart';

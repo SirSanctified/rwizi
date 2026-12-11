@@ -645,6 +645,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
+  rw_ui:
+    dependency: "direct main"
+    description:
+      path: "packages/rw_ui"
+      relative: true
+    source: path
+    version: "0.0.1"
   sky_engine:
     dependency: transitive
     description: flutter

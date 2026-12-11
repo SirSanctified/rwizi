@@ -1,24 +1,38 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-void main() {
-  runApp(const MainApp());
+import 'app/app.dart';
+import 'app/settings_cubit.dart';
+import 'services/settings_store.dart';
+
+Future<void> main() async {
+  // Plugins such as secure storage talk to the platform, which needs the
+  // binding before runApp.
+  WidgetsFlutterBinding.ensureInitialized();
+  _registerFontLicence();
+
+  // One storage instance for the whole app, so every read and write uses the
+  // same options. The PIN store will share it.
+  const FlutterSecureStorage storage = FlutterSecureStorage();
+
+  // Await the saved theme before the first frame: no light-to-dark flash.
+  final SettingsCubit settings = await SettingsCubit.load(
+    SecureSettingsStore(storage),
+  );
+
+  runApp(RwiziApp(settings: settings));
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      theme: ThemeData(fontFamily: 'Manrope'),
-      home: Scaffold(
-        body: Center(
-          child: Text(
-            'Hello World!',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-        ),
-      ),
+/// Manrope is bundled under the SIL Open Font License, which asks for the
+/// licence to travel with the font. This adds it to Flutter's licence page
+/// (showLicensePage), next to the packages' licences.
+void _registerFontLicence() {
+  LicenseRegistry.addLicense(() async* {
+    final String text = await rootBundle.loadString(
+      'assets/fonts/manrope/OFL.txt',
     );
-  }
+    yield LicenseEntryWithLineBreaks(<String>['Manrope'], text);
+  });
 }
