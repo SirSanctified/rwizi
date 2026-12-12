@@ -8,24 +8,33 @@ import '../services/settings_store.dart';
 @immutable
 class SettingsState {
   /// Follows the phone's light or dark setting until the person picks one.
-  const SettingsState({this.themeMode = ThemeMode.system});
+  const SettingsState({
+    this.themeMode = ThemeMode.system,
+    this.hideBalance = true,
+  });
 
   /// System, Light or Dark, from Profile.
   final ThemeMode themeMode;
+  final bool hideBalance;
 
   /// A copy with the given fields changed.
-  SettingsState copyWith({ThemeMode? themeMode}) {
-    return SettingsState(themeMode: themeMode ?? this.themeMode);
+  SettingsState copyWith({ThemeMode? themeMode, bool? hideBalance}) {
+    return SettingsState(
+      themeMode: themeMode ?? this.themeMode,
+      hideBalance: hideBalance ?? this.hideBalance,
+    );
   }
 
   // Written by hand because equatable isn't on the allowed package list.
   // Bloc skips emitting a state equal to the current one, so this matters.
   @override
   bool operator ==(Object other) =>
-      other is SettingsState && other.themeMode == themeMode;
+      other is SettingsState &&
+      other.themeMode == themeMode &&
+      other.hideBalance == hideBalance;
 
   @override
-  int get hashCode => themeMode.hashCode;
+  int get hashCode => Object.hash(themeMode, hideBalance);
 }
 
 /// Holds the settings, applies changes at once and saves them.
@@ -42,10 +51,16 @@ class SettingsCubit extends Cubit<SettingsState> {
   /// Reads the saved settings before the first frame, so someone who chose
   /// Dark never sees a flash of the light theme on launch.
   static Future<SettingsCubit> load(SettingsStore store) async {
-    final ThemeMode? saved = await store.readThemeMode();
+    final (themeMode, hideBalance) = await (
+      store.readThemeMode(),
+      store.readHideBalance(),
+    ).wait;
     return SettingsCubit(
       store,
-      SettingsState(themeMode: saved ?? ThemeMode.system),
+      SettingsState(
+        themeMode: themeMode ?? ThemeMode.system,
+        hideBalance: hideBalance ?? false,
+      ),
     );
   }
 
@@ -59,6 +74,16 @@ class SettingsCubit extends Cubit<SettingsState> {
     } on Exception catch (error, stackTrace) {
       // Reported to BlocObserver for logging; not shown to the person,
       // because the theme they picked is already on screen.
+      addError(error, stackTrace);
+    }
+  }
+
+  /// Toggles the [hideBalance] to the new state and saves the new state
+  Future<void> toggleHideBalance() async {
+    emit(state.copyWith(hideBalance: !state.hideBalance));
+    try {
+      await _store.writeHideBalance(state.hideBalance);
+    } on Exception catch (error, stackTrace) {
       addError(error, stackTrace);
     }
   }

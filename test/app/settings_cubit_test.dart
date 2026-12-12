@@ -8,6 +8,7 @@ class _FakeSettingsStore implements SettingsStore {
   _FakeSettingsStore({this.saved, this.failWrites = false});
 
   ThemeMode? saved;
+  bool? isBalHidden;
   final bool failWrites;
   int writes = 0;
 
@@ -15,10 +16,19 @@ class _FakeSettingsStore implements SettingsStore {
   Future<ThemeMode?> readThemeMode() async => saved;
 
   @override
+  Future<bool> readHideBalance() async => isBalHidden ?? false;
+
+  @override
   Future<void> writeThemeMode(ThemeMode mode) async {
     writes++;
     if (failWrites) throw Exception('storage unavailable');
     saved = mode;
+  }
+
+  @override
+  Future<void> writeHideBalance(bool hideBalance) {
+    // TODO: implement writeBalanceStatus
+    throw UnimplementedError();
   }
 }
 

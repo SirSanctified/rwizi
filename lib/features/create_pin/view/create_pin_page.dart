@@ -290,11 +290,10 @@ class _Pad extends StatelessWidget {
     final enabled = context.select(
       (CreatePinCubit cubit) => cubit.state.acceptsInput,
     );
-    final cubit = context.read<CreatePinCubit>();
     return RwKeypad(
       enabled: enabled,
-      onDigit: cubit.digitPressed,
-      onDelete: cubit.deletePressed,
+      onDigit: (d) => context.read<CreatePinCubit>().digitPressed(d),
+      onDelete: context.read<CreatePinCubit>().deletePressed,
     );
   }
 }

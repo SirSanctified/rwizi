@@ -13,6 +13,12 @@ abstract interface class SettingsStore {
 
   /// Saves [mode] for the next launch.
   Future<void> writeThemeMode(ThemeMode mode);
+
+  /// The saved choice, or null if there isn't one.
+  Future<bool?> readHideBalance();
+
+  /// Saves the [hideBalance] for the next launch
+  Future<void> writeHideBalance(bool hideBalance);
 }
 
 /// Settings in the iOS Keychain or Android's Keystore-backed storage.
@@ -27,6 +33,7 @@ class SecureSettingsStore implements SettingsStore {
   final FlutterSecureStorage _storage;
 
   static const String _themeModeKey = 'settings.theme_mode';
+  static const String _hideBalanceKey = 'settings.hide_balance';
 
   @override
   Future<ThemeMode?> readThemeMode() async {
@@ -44,7 +51,25 @@ class SecureSettingsStore implements SettingsStore {
   }
 
   @override
+  Future<bool?> readHideBalance() async {
+    try {
+      return switch (await _storage.read(key: _hideBalanceKey)) {
+        'true' => true,
+        'false' => false,
+        _ => null, // missing or unreadable
+      };
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
   Future<void> writeThemeMode(ThemeMode mode) {
     return _storage.write(key: _themeModeKey, value: mode.name);
+  }
+
+  @override
+  Future<void> writeHideBalance(bool hideBalance) {
+    return _storage.write(key: _hideBalanceKey, value: hideBalance.toString());
   }
 }
