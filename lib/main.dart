@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:rw_core/rw_core.dart';
 
 import 'app/app.dart';
 import 'app/settings_cubit.dart';
 import 'services/settings_store.dart';
+import 'services/flutter_secret_store.dart';
 
 Future<void> main() async {
   // Plugins such as secure storage talk to the platform, which needs the
@@ -22,7 +24,9 @@ Future<void> main() async {
     SecureSettingsStore(storage),
   );
 
-  runApp(RwiziApp(settings: settings));
+  final pins = SecurePinRepository(FlutterSecretStore(storage));
+
+  runApp(RwiziApp(settings: settings, pinRepository: pins));
 }
 
 /// Manrope is bundled under the SIL Open Font License, which asks for the

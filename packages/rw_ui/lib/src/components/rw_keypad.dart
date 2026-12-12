@@ -1,0 +1,138 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/rw_metrics.dart';
+import '../theme/rw_tokens.dart';
+import '../theme/rw_type.dart';
+
+/// A number pad for PINs: 1 to 9, then a gap, 0 and delete.
+///
+/// On-screen keys instead of the phone keyboard: the layout is the same on
+/// every phone, nothing is suggested or remembered by the keyboard, and
+/// third-party keyboards never see the PIN.
+class RwKeypad extends StatelessWidget {
+  const RwKeypad({
+    required this.onDigit,
+    required this.onDelete,
+    this.enabled = true,
+    super.key,
+  });
+
+  final ValueChanged<int> onDigit;
+  final VoidCallback onDelete;
+
+  /// False while the PIN is being saved or checked.
+  final bool enabled;
+
+  static const List<List<int>> _rows = <List<int>>[
+    <int>[1, 2, 3],
+    <int>[4, 5, 6],
+    <int>[7, 8, 9],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RwTokens.of(context);
+    final ink = enabled ? t.ink : t.disabledInk;
+    final digitStyle = RwType.headline.copyWith(
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      color: ink,
+    );
+
+    Widget digitKey(int digit) => _Key(
+      label: '$digit',
+      filled: true,
+      onPressed: enabled ? () => onDigit(digit) : null,
+      child: Text('$digit', style: digitStyle),
+    );
+
+    // Big keys with single characters: extra text size adds nothing, and
+    // the pad must still fit on screen.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Column(
+        spacing: RwSpace.xs,
+        children: [
+          for (final row in _rows)
+            _KeyRow(children: [for (final digit in row) digitKey(digit)]),
+          _KeyRow(
+            children: [
+              const SizedBox.shrink(),
+              digitKey(0),
+              _Key(
+                label: 'Delete',
+                filled: false,
+                onPressed: enabled ? onDelete : null,
+                child: Icon(Icons.backspace_outlined, size: 26, color: ink),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _KeyRow extends StatelessWidget {
+  const _KeyRow({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      spacing: RwSpace.xs,
+      children: [for (final key in children) Expanded(child: key)],
+    );
+  }
+}
+
+class _Key extends StatelessWidget {
+  const _Key({
+    required this.label,
+    required this.filled,
+    required this.onPressed,
+    required this.child,
+  });
+
+  final String label;
+  final bool filled;
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RwTokens.of(context);
+    // A local copy, because Dart can't promote a public field to non-null.
+    final press = onPressed;
+
+    return Semantics(
+      button: true,
+      enabled: press != null,
+      label: label,
+      onTap: press,
+      excludeSemantics: true,
+      child: Material(
+        color: filled ? t.sandTint : Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(RwRadius.lg)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: press == null
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  press();
+                },
+          child: ConstrainedBox(
+            // A minimum, so the key grows rather than clips.
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Center(child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}

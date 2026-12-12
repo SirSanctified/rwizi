@@ -19,6 +19,8 @@ dependencies:
   permission_handler: ^13.1.1
   rw_ui:
     path: packages/rw_ui
+  rw_core:
+    path: packages/rw_core
 
 dev_dependencies:
   flutter_test:

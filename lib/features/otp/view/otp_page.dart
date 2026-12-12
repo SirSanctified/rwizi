@@ -1,44 +1,72 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
-import 'package:rwizi/features/dashboard/view/home_page.dart';
+
+import '../../create_pin/view/create_pin_page.dart';
+import '../../onboarding/widgets/onboarding_header.dart';
+import '../bloc/otp_cubit.dart';
+import '../bloc/otp_state.dart';
 
 class OtpPage extends StatelessWidget {
   const OtpPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: Theme.of(context).appBarTheme.systemOverlayStyle!,
-      child: Scaffold(
-        body: SafeArea(
-          child: CustomScrollView(
-            slivers: [
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    RwSpace.lg,
-                    RwSpace.sm,
-                    RwSpace.lg,
-                    RwSpace.lg,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: const [
-                      _StepsIndicator(),
-                      SizedBox(height: RwSpace.lg),
-                      _OTPInputSection(),
-                      SizedBox(height: RwSpace.lg),
-                      _DemoNote(),
-                      Spacer(),
-                      SizedBox(height: RwSpace.lg),
-                      _Action(),
-                    ],
+    return BlocProvider(
+      create: (context) => OtpCubit(context.read<AuthRepository>()),
+      child: const _OtpView(),
+    );
+  }
+}
+
+class _OtpView extends StatelessWidget {
+  const _OtpView();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<OtpCubit, OtpState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status &&
+          current.status == OtpStatus.verified,
+      listener: (context, state) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => const CreatePinPage()),
+        );
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: Theme.of(context).appBarTheme.systemOverlayStyle!,
+        child: Scaffold(
+          body: SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      RwSpace.lg,
+                      RwSpace.sm,
+                      RwSpace.lg,
+                      RwSpace.lg,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: const [
+                        OnboardingHeader(step: 2),
+                        SizedBox(height: RwSpace.lg),
+                        _CodeSection(),
+                        SizedBox(height: RwSpace.lg),
+                        _DemoNote(),
+                        Spacer(),
+                        SizedBox(height: RwSpace.lg),
+                        _Action(),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -46,66 +74,92 @@ class OtpPage extends StatelessWidget {
   }
 }
 
-class _StepsIndicator extends StatelessWidget {
-  const _StepsIndicator();
+class _CodeSection extends StatelessWidget {
+  const _CodeSection();
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.start,
-      spacing: RwSpace.xs,
+    final t = RwTokens.of(context);
+    final state = context.watch<OtpCubit>().state; // rebuilds on change
+    final cubit = context.read<OtpCubit>(); // just calls methods
+    final error = _errorFor(state);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IconButton(
-          onPressed: () {
-            Navigator.of(context).pop();
-          },
-          icon: Icon(
-            Icons.arrow_back,
-            size: 24,
-            color: RwTokens.of(context).ink,
+        OnboardingStepLabel(step: 2),
+        const SizedBox(height: RwSpace.xs),
+        Semantics(
+          header: true,
+          child: Text(
+            'Enter the 6-digit code',
+            style: RwType.headline.copyWith(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
-        Expanded(child: RwStepIndicator(total: 4, current: 2)),
-      ],
-    );
-  }
-}
-
-class _OTPInputSection extends StatelessWidget {
-  const _OTPInputSection();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: const [
-        Text('Enter the OTP sent to your email', style: RwType.body),
-        SizedBox(height: RwSpace.sm),
-        TextField(
-          keyboardType: TextInputType.number,
-          maxLength: 6,
-
-          decoration: InputDecoration(labelText: 'OTP', hintText: '123456'),
+        const SizedBox(height: RwSpace.xs),
+        Text(
+          'We sent it by SMS to +44 7700 900123.',
+          style: RwType.body.copyWith(color: t.inkMuted),
         ),
+        TextButton(onPressed: () {}, child: const Text('Change number')),
+        const SizedBox(height: RwSpace.md),
+        RwCodeInput(
+          autofocus: true,
+          hasError: state.showsError,
+          enabled: state.status != OtpStatus.locked,
+          onChanged: cubit.codeChanged,
+          onCompleted: (_) => cubit.verify(),
+        ),
+        if (error != null) ...[
+          const SizedBox(height: RwSpace.xs),
+          Semantics(
+            liveRegion: true, // read aloud as soon as it appears
+            child: Text(
+              error,
+              style: RwType.label.copyWith(
+                color: t.failedInk,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
 }
+
+String? _errorFor(OtpState state) => switch (state.status) {
+  OtpStatus.wrong =>
+    "That code isn't right. "
+        '${state.triesLeft} ${state.triesLeft == 1 ? 'try' : 'tries'} left.',
+  OtpStatus.expired => 'That code has expired. Ask for a new one.',
+  OtpStatus.locked => 'Too many tries. Try again in 10 minutes.',
+  _ => null,
+};
 
 class _Action extends StatelessWidget {
   const _Action();
 
   @override
   Widget build(BuildContext context) {
+    final state = context.watch<OtpCubit>().state;
+    final isVerifying = state.status == OtpStatus.verifying;
+
     return FilledButton(
-      onPressed: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (BuildContext context) => const Dashboard(), // TODO: Replace with PIN Create page once it exists.
-          ),
-        );
-      },
-      child: const Text('Verify'),
+      onPressed: state.canVerify ? context.read<OtpCubit>().verify : null,
+      child: isVerifying
+          ? SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: RwTokens.of(context).disabledInk,
+                semanticsLabel: 'Checking the code',
+              ),
+            )
+          : const Text('Verify'),
     );
   }
 }
@@ -115,9 +169,53 @@ class _DemoNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
-      'This is a demo. The OTP is always 123456.',
-      style: RwType.caption,
+    final RwTokens t = RwTokens.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: t.switchOff, width: 1.5),
+        borderRadius: const BorderRadius.all(Radius.circular(RwRadius.md)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(RwSpace.sm),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: RwSpace.xs,
+          children: [
+            Icon(Icons.info_outline, size: 18, color: t.inkMuted),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  style: RwType.caption.copyWith(
+                    color: t.inkMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  children: [
+                    const TextSpan(text: 'Demo build: '),
+                    TextSpan(
+                      text: '123456',
+                      style: TextStyle(
+                        color: t.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const TextSpan(text: ' verifies, '),
+                    TextSpan(
+                      text: '000000',
+                      style: TextStyle(
+                        color: t.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const TextSpan(
+                      text: ' has expired, and three wrong codes lock entry for 10 minutes.',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
