@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:rw_ui/rw_ui.dart';
+import 'package:rwizi/features/dashboard/view/home_page.dart';
+import 'package:rwizi/features/otp/view/otp_page.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -301,20 +303,24 @@ class _Actions extends StatelessWidget {
       spacing: RwSpace.sm,
       children: [
         FilledButton(
-          onPressed: () {}, // TODO: push the OTP screen
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => const OtpPage(),
+              ),
+            );
+          },
           child: const Text('Get started'),
         ),
         OutlinedButton(
-          onPressed: () {}, // TODO: sign in
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => const Dashboard(),
+              ),
+            );
+          }, // TODO: sign in
           child: const Text('I already have an account'),
-        ),
-        Text(
-          'Practice project. No real money moves.',
-          textAlign: TextAlign.center,
-          style: RwType.caption.copyWith(
-            color: RwTokens.of(context).inkMuted,
-            fontWeight: FontWeight.w600,
-          ),
         ),
       ],
     );

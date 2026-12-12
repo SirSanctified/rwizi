@@ -9,3 +9,4 @@ export 'src/theme/rw_metrics.dart';
 export 'src/theme/rw_theme.dart';
 export 'src/theme/rw_tokens.dart';
 export 'src/theme/rw_type.dart';
+export 'src/components/rw_step_indicator.dart';
