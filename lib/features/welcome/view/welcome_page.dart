@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:rw_ui/rw_ui.dart';
-import 'package:rwizi/features/dashboard/view/home_page.dart';
-import 'package:rwizi/features/otp/view/otp_page.dart';
+
+import '../../dashboard/view/home_page.dart';
+import '../../otp/view/otp_page.dart';
+import '../../../utils.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -47,12 +49,6 @@ class WelcomePage extends StatelessWidget {
   }
 }
 
-/// The light or dark version of an image from assets/images.
-String _themedAsset(BuildContext context, String name) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  return isDark ? 'assets/images/dark_$name' : 'assets/images/$name';
-}
-
 class _Brand extends StatelessWidget {
   const _Brand();
 
@@ -61,7 +57,7 @@ class _Brand extends StatelessWidget {
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: Image.asset(
-        _themedAsset(context, 'logo.png'),
+        themedAsset(context, 'logo.png'),
         height: 40,
         semanticLabel: 'Rwizi',
       ),
@@ -85,7 +81,7 @@ class _Hero extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: Image.asset(
-                  _themedAsset(context, 'welcome_river.png'),
+                  themedAsset(context, 'welcome_river.png'),
                   fit: BoxFit.contain,
                   excludeFromSemantics: true,
                 ),
