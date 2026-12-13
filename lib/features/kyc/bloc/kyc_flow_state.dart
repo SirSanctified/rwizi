@@ -17,6 +17,7 @@ class KycFlowState {
     this.front,
     this.back,
     this.liveness = LivenessResult.notStarted,
+    this.livenessPhotos = const {},
     this.submit = SubmitStatus.idle,
     this.isSavingPhoto = false,
     this.photoSaveFailed = false,
@@ -31,6 +32,9 @@ class KycFlowState {
   final bool isSavingPhoto;
   final bool photoSaveFailed;
 
+  /// One photo per liveness check. Unmodifiable.
+  final Map<LivenessCheck, KycPhoto> livenessPhotos;
+
   /// The side the screen asks for next; null once every photo is in.
   /// After a Retake, it's the side that was cleared.
   PhotoSide? get nextSide {
@@ -41,14 +45,24 @@ class KycFlowState {
 
   bool get photosComplete => nextSide == null;
 
+  /// For Photo review's face card.
+  KycPhoto? get lookStraightPhoto => livenessPhotos[LivenessCheck.lookStraight];
+
+  bool get livenessComplete =>
+      liveness == LivenessResult.passed &&
+      livenessPhotos.length == LivenessCheck.values.length;
+
   bool get canSubmit =>
       photosComplete &&
-      liveness == LivenessResult.passed &&
+      livenessComplete &&
       submit != SubmitStatus.submitting &&
       submit != SubmitStatus.submitted;
 
-  /// The stored photos, for deleting.
-  List<KycPhoto> get photos => [?front, ?back];
+  List<KycPhoto> get photos => [
+    ?front,
+    ?back,
+    ...livenessPhotos.values, // so every deletion covers them
+  ];
 
   /// Nullable fields take a function, so copyWith can tell "leave it" (no
   /// argument) from "clear it" (`front: () => null`).
@@ -57,6 +71,7 @@ class KycFlowState {
     KycPhoto? Function()? front,
     KycPhoto? Function()? back,
     LivenessResult? liveness,
+    Map<LivenessCheck, KycPhoto>? livenessPhotos,
     SubmitStatus? submit,
     bool? isSavingPhoto,
     bool? photoSaveFailed,
@@ -67,6 +82,7 @@ class KycFlowState {
       front: front != null ? front() : this.front,
       back: back != null ? back() : this.back,
       liveness: liveness ?? this.liveness,
+      livenessPhotos: livenessPhotos ?? this.livenessPhotos,
       submit: submit ?? this.submit,
       isSavingPhoto: isSavingPhoto ?? this.isSavingPhoto,
       photoSaveFailed: photoSaveFailed ?? this.photoSaveFailed,
@@ -83,7 +99,8 @@ class KycFlowState {
       other.liveness == liveness &&
       other.submit == submit &&
       other.isSavingPhoto == isSavingPhoto &&
-      other.photoSaveFailed == photoSaveFailed;
+      other.photoSaveFailed == photoSaveFailed &&
+      mapEquals(other.livenessPhotos, livenessPhotos);
 
   @override
   int get hashCode => Object.hash(
@@ -95,6 +112,7 @@ class KycFlowState {
     submit,
     isSavingPhoto,
     photoSaveFailed,
+    Object.hashAllUnordered(livenessPhotos.values),
   );
 
   @override

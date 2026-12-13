@@ -41,19 +41,27 @@ enum SubmitResult { submitted, rejected, offline }
 /// any other string be passed where a photo reference is expected.
 extension type const PhotoRef(String path) {}
 
-/// Everything sent for review.
+/// The five liveness checks.
+enum LivenessCheck { lookStraight, turnLeft, turnRight, blink, smile }
+
 class KycSubmission {
   const KycSubmission({
     required this.documentType,
     required this.front,
-    required this.livenessPassed,
+    required this.livenessPhotos,
     this.back,
   });
 
   final DocumentType documentType;
   final KycPhoto front;
   final KycPhoto? back;
-  final bool livenessPassed;
+
+  /// One photo per check, taken the moment it passed.
+  final Map<LivenessCheck, KycPhoto> livenessPhotos;
+
+  /// Every check passed and has its photo. Your mock repository reads this.
+  bool get livenessPassed =>
+      LivenessCheck.values.every(livenessPhotos.containsKey);
 }
 
 /// One stored side of the document: where its encrypted file is, and what

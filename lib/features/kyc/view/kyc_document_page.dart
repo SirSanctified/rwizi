@@ -6,6 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
+import 'package:rwizi/features/kyc/view/kyc_liveness_page.dart';
+import 'package:rwizi/features/kyc/view/widgets/camera_access_panel.dart';
 
 import '../../../services/file_pick_service.dart';
 import '../bloc/camera_permission_cubit.dart';
@@ -13,7 +15,7 @@ import '../bloc/kyc_flow_cubit.dart';
 import '../bloc/kyc_flow_state.dart';
 import '../kyc_flow.dart';
 // Until the real Liveness and Photo review screens replace them.
-import 'kyc_step_placeholders.dart' show KycReviewPage, KycSelfiePage;
+import 'kyc_step_placeholders.dart' show KycReviewPage;
 
 /// The camera UI stays dark in both themes, like the system camera app.
 const Color _cameraBackground = Color(0xFF1C2422);
@@ -226,8 +228,8 @@ class _KycDocumentPageState extends State<KycDocumentPage> with RouteAware {
     final flow = context.read<KycFlowCubit>();
     final side = flow.state.nextSide;
     if (side == null) return;
-    final data = await rootBundle.load('assets/kyc/sample_id_${side.name}.jpg');
-    await flow.sampleUsed(data.buffer.asUint8List());
+    final data = await rootBundle.load('assets/kyc/sample_id_${side.name}.png');
+    await flow.sampleUsed(data.buffer.asUint8List(), UploadKind.png);
   }
 
   // Moving on
@@ -262,11 +264,10 @@ class _KycDocumentPageState extends State<KycDocumentPage> with RouteAware {
   /// Every photo is in: Liveness next, or straight back to Photo review when
   /// liveness already passed (the person came here to retake a photo).
   void _goOn() {
-    final passed =
-        context.read<KycFlowCubit>().state.liveness == LivenessResult.passed;
+    final done = context.read<KycFlowCubit>().state.livenessComplete;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => passed ? const KycReviewPage() : const KycSelfiePage(),
+        builder: (_) => done ? const KycReviewPage() : const KycLivenessPage(),
       ),
     );
   }
@@ -643,59 +644,21 @@ class _PreviewBox extends StatelessWidget {
     );
   }
 
-  Widget _panel() => switch (access) {
-    // Checking, or allowed and the camera is still starting.
-    CameraPermissionState.unknown ||
-    CameraPermissionState.granted => const CircularProgressIndicator(),
-    CameraPermissionState.notAsked => _AccessPanel(
-      icon: Icons.photo_camera_outlined,
-      tone: _Tone.primary,
-      title: 'Allow camera access',
-      message:
-          'Rwizi uses the camera only to photograph your document. '
-          'Photos are encrypted and deleted after review.',
-      action: ('Allow camera', onAllow),
-      caption: 'Your phone asks you next.',
-    ),
-    CameraPermissionState.denied => _AccessPanel(
-      icon: Icons.no_photography_outlined,
-      tone: _Tone.problem,
-      title: 'Camera access is off',
-      message:
-          'Rwizi needs the camera to photograph your document. '
-          'You can also upload a file.',
-      action: ('Ask again', onAllow),
-    ),
-    CameraPermissionState.permanentlyDenied => _AccessPanel(
-      icon: Icons.no_photography_outlined,
-      tone: _Tone.problem,
-      title: 'Camera access is off',
-      message:
-          'Turn on Camera for Rwizi in Settings, then come back here. '
-          'Or upload a file.',
-      action: ('Open Settings', onOpenSettings),
-    ),
-    CameraPermissionState.restricted => const _AccessPanel(
-      icon: Icons.lock_outline,
-      tone: _Tone.neutral,
-      title: 'The camera is blocked',
-      message:
-          'Parental controls or a work profile block the camera on this '
-          'phone. Upload a photo or PDF of your document instead.',
-    ),
-    CameraPermissionState.noCamera => _AccessPanel(
-      icon: Icons.no_photography_outlined,
-      tone: _Tone.neutral,
-      title: 'No camera on this device',
-      message:
-          'This happens on simulators and computers. Use our sample '
-          'document to try the flow, or upload a file.',
-      action: switch (onUseSample) {
-        final use? => ('Use the sample document', use),
-        null => null,
-      },
-    ),
-  };
+  Widget _panel() =>
+      CameraAccessPanel.forState(
+        access,
+        purpose: 'photograph your document',
+        alternative: 'You can also upload a file.',
+        noCameraHelp:
+            'Use our sample document to try the flow, or upload a file.',
+        noCameraAction: switch (onUseSample) {
+          final use? => ('Use the sample document', use),
+          null => null,
+        },
+        onAllow: onAllow,
+        onOpenSettings: onOpenSettings,
+      ) ??
+      const CircularProgressIndicator();
 }
 
 class _LiveCamera extends StatelessWidget {
@@ -844,76 +807,6 @@ class _FramePainter extends CustomPainter {
   @override
   bool shouldRepaint(_FramePainter oldDelegate) =>
       oldDelegate.aspectRatio != aspectRatio || oldDelegate.color != color;
-}
-
-enum _Tone { primary, problem, neutral }
-
-/// What the preview box shows when the camera can't be used. Liveness needs
-/// the same panels: move it to view/widgets/ when that screen arrives.
-class _AccessPanel extends StatelessWidget {
-  const _AccessPanel({
-    required this.icon,
-    required this.tone,
-    required this.title,
-    required this.message,
-    this.action,
-    this.caption,
-  });
-
-  final IconData icon;
-  final _Tone tone;
-  final String title;
-  final String message;
-
-  /// The button's label and what it does.
-  final (String, VoidCallback)? action;
-
-  final String? caption;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    final (background, foreground) = switch (tone) {
-      _Tone.primary => (tokens.primaryTint, tokens.primary),
-      _Tone.problem => (tokens.failedTint, tokens.failedInk),
-      _Tone.neutral => (tokens.disabledFill, tokens.inkMuted),
-    };
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(color: background, shape: BoxShape.circle),
-          child: Icon(icon, color: foreground),
-        ),
-        const SizedBox(height: RwSpace.xs),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: RwType.title.copyWith(color: tokens.ink),
-        ),
-        const SizedBox(height: RwSpace.xxs),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: RwType.body.copyWith(color: tokens.inkMuted),
-        ),
-        if (action case (final label, final onPressed)) ...[
-          const SizedBox(height: RwSpace.sm),
-          FilledButton(onPressed: onPressed, child: Text(label)),
-        ],
-        if (caption case final text?) ...[
-          const SizedBox(height: RwSpace.xs),
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: RwType.caption.copyWith(color: tokens.inkMuted),
-          ),
-        ],
-      ],
-    );
-  }
 }
 
 class _Tips extends StatelessWidget {

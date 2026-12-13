@@ -37,13 +37,65 @@ class KycFlowCubit extends Cubit<KycFlowState> {
   );
 
   /// The bundled sample, on a device with no camera. Must be a JPEG.
-  Future<void> sampleUsed(List<int> bytes) =>
-      _save(UploadKind.jpeg, () => _vault.storeBytes(bytes));
+  Future<void> sampleUsed(List<int> bytes, UploadKind? kind) =>
+      _save(kind ?? UploadKind.jpeg, () => _vault.storeBytes(bytes));
 
   /// A file that failed UploadRules. On phones, file_picker's copy is an
   /// unencrypted file in the app's cache, so it goes now.
   Future<void> uploadRejected(String path) async {
     if (_uploadsAreCopies) await _deletePlain(path);
+  }
+
+  /// Returns whether it was saved, so the page can move on or fail.
+  Future<bool> livenessPhotoTaken(LivenessCheck check, String path) =>
+      _saveLivenessPhoto(check, UploadKind.jpeg, () => _vault.storeFile(path));
+
+  Future<bool> livenessSampleUsed(
+    LivenessCheck check,
+    List<int> bytes,
+    UploadKind kind,
+  ) => _saveLivenessPhoto(check, kind, () => _vault.storeBytes(bytes));
+
+  Future<bool> _saveLivenessPhoto(
+    LivenessCheck check,
+    UploadKind kind,
+    Future<PhotoRef> Function() store,
+  ) async {
+    final PhotoRef ref;
+    try {
+      ref = await store();
+    } on Exception catch (error, stackTrace) {
+      addError(error, stackTrace);
+      return false;
+    }
+    if (isClosed) {
+      await _vault.delete(ref);
+      return false;
+    }
+    final replaced = state.livenessPhotos[check];
+    if (replaced != null) unawaited(_vault.delete(replaced.ref));
+    emit(
+      state.copyWith(
+        livenessPhotos: Map<LivenessCheck, KycPhoto>.unmodifiable({
+          ...state.livenessPhotos,
+          check: KycPhoto(ref, kind),
+        }),
+      ),
+    );
+    return true;
+  }
+
+  /// A new attempt: Start, Try again, or Redo check from Photo review.
+  void livenessRestarted() {
+    final old = state.livenessPhotos.values.toList();
+    if (old.isEmpty && state.liveness == LivenessResult.notStarted) return;
+    unawaited(_deletePhotos(old));
+    emit(
+      state.copyWith(
+        livenessPhotos: const {},
+        liveness: LivenessResult.notStarted,
+      ),
+    );
   }
 
   Future<void> _save(
@@ -128,7 +180,7 @@ class KycFlowCubit extends Cubit<KycFlowState> {
           documentType: state.documentType,
           front: state.front!,
           back: state.back,
-          livenessPassed: state.liveness == LivenessResult.passed,
+          livenessPhotos: state.livenessPhotos,
         ),
       );
     } on Exception catch (error, stackTrace) {

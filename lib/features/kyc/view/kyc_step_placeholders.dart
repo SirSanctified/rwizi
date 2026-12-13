@@ -5,24 +5,12 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
+import 'package:rwizi/features/result/result_screen.dart';
 
 import '../bloc/kyc_flow_cubit.dart';
 import '../bloc/kyc_flow_state.dart';
 import '../kyc_flow.dart';
-import '../liveness/bloc/liveness_bloc.dart';
-
-/// Pushes [page] on the flow's own Navigator (the nearest one).
-void _next(BuildContext context, Widget page, {bool replace = false}) {
-  final route = MaterialPageRoute<void>(builder: (_) => page);
-  final navigator = Navigator.of(context);
-  if (replace) {
-    navigator.pushReplacement(route);
-  } else {
-    navigator.push(route);
-  }
-}
 
 /// Shared frame: a title, a close button that asks before leaving, and the
 /// step's content. The AppBar shows Back by itself when the flow's
@@ -60,133 +48,55 @@ class _StepScaffold extends StatelessWidget {
   }
 }
 
-/// The liveness bloc is screen-scoped: created here, closed (timers
-/// cancelled) when the screen goes.
-class KycSelfiePage extends StatelessWidget {
-  const KycSelfiePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => LivenessBloc(),
-      child: const _SelfieView(),
-    );
-  }
-}
-
-class _SelfieView extends StatelessWidget {
-  const _SelfieView();
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocListener<LivenessBloc, LivenessState>(
-      listenWhen: (previous, current) =>
-          previous.phase != current.phase &&
-          (current.phase == LivenessPhase.passed ||
-              current.phase == LivenessPhase.failed),
-      listener: (context, state) {
-        final passed = state.phase == LivenessPhase.passed;
-        context.read<KycFlowCubit>().livenessFinished(
-          passed ? LivenessResult.passed : LivenessResult.failed,
-        );
-        _next(
-          context,
-          passed ? const KycReviewPage() : const KycLivenessFailedPage(),
-          replace: true,
-        );
-      },
-      child: _StepScaffold(
-        title: 'Liveness check',
-        children: [
-          const _LivenessStatus(),
-          FilledButton(
-            onPressed: () =>
-                context.read<LivenessBloc>().add(const LivenessStarted()),
-            child: const Text('Start'),
-          ),
-          TextButton(
-            onPressed: () =>
-                context.read<LivenessBloc>().add(const LivenessTimeoutForced()),
-            child: const Text('Debug: force a timeout'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Selects only what it shows, so the camera preview (later) isn't rebuilt
-/// every second with the countdown.
-class _LivenessStatus extends StatelessWidget {
-  const _LivenessStatus();
-
-  static String _instruction(LivenessCheck check) => switch (check) {
-    LivenessCheck.turnLeft => 'Turn your head left',
-    LivenessCheck.turnRight => 'Turn your head right',
-    LivenessCheck.lookStraight => 'Look straight at the camera',
-    LivenessCheck.blink => 'Blink',
-    LivenessCheck.smile => 'Smile',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final (check, seconds, index, total) = context.select(
-      (LivenessBloc bloc) => (
-        bloc.state.currentCheck,
-        bloc.state.secondsLeft,
-        bloc.state.current,
-        bloc.state.checks.length,
-      ),
-    );
-    return Text(
-      check == null
-          ? 'Tap Start when you’re ready.'
-          : '${_instruction(check)} · ${seconds}s · ${index + 1} of $total',
-      style: RwType.title,
-    );
-  }
-}
-
 class KycReviewPage extends StatelessWidget {
   const KycReviewPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final flow = context.watch<KycFlowCubit>().state;
-    final submitting = flow.submit == SubmitStatus.submitting;
-
     return BlocListener<KycFlowCubit, KycFlowState>(
       listenWhen: (previous, current) => previous.submit != current.submit,
-      listener: (context, state) {
-        final problem = switch (state.submit) {
-          SubmitStatus.offline =>
-            'You’re offline. Check your connection and try again.',
-          SubmitStatus.rejected =>
-            'We couldn’t accept this check. Please start again.',
-          SubmitStatus.failed => 'Something went wrong. Please try again.',
-          _ => null,
+      listener: (context, state) async {
+        final kind = switch (state.submit) {
+          SubmitStatus.submitted => ResultKind.kycSubmitted,
+          SubmitStatus.offline => ResultKind.kycOffline,
+          SubmitStatus.rejected => ResultKind.kycRejected,
+          SubmitStatus.failed => ResultKind.kycFailed,
+          SubmitStatus.idle || SubmitStatus.submitting => null,
         };
-        if (state.submit == SubmitStatus.submitted) {
-          _next(context, const KycSubmittedPage(), replace: true);
-        } else if (problem != null) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(problem)));
+        if (kind == null) return;
+        final flow = context.read<KycFlowCubit>();
+
+        if (kind == ResultKind.kycSubmitted) {
+          // Replace: once it's sent there's nothing to go back to.
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (context) => ResultScreen(
+                kind: kind,
+                onAction: (_) => leaveKycFlow(context, KycOutcome.submitted),
+              ),
+            ),
+          );
+          return;
+        }
+
+        final action = await Navigator.of(context)
+            .push(ResultScreen.route(kind));
+        if (!context.mounted) return;
+        switch (action) {
+          case ResultAction.tryAgain:
+            flow.submit(); // the photos are still in the vault
+          case ResultAction.startAgain:
+            await flow.cancel();
+            if (context.mounted) {
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            }
+          case ResultAction.later || null:
+            await flow.cancel();
+            if (context.mounted) leaveKycFlow(context, KycOutcome.cancelled);
+          case ResultAction.done:
+            return;
         }
       },
-      child: _StepScaffold(
-        title: 'Review',
-        children: [
-          Text('Document: ${flow.documentType.name}'),
-          Text('Photos: ${flow.photos.length}'),
-          Text('Liveness: ${flow.liveness.name}'),
-          FilledButton(
-            onPressed: flow.canSubmit
-                ? () => context.read<KycFlowCubit>().submit()
-                : null,
-            child: Text(submitting ? 'Submitting…' : 'Submit for review'),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -214,30 +124,6 @@ class KycSubmittedPage extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class KycLivenessFailedPage extends StatelessWidget {
-  const KycLivenessFailedPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return _StepScaffold(
-      title: 'We couldn’t confirm it’s you',
-      children: [
-        FilledButton(
-          onPressed: () => _next(context, const KycSelfiePage(), replace: true),
-          child: const Text('Try again'),
-        ),
-        TextButton(
-          onPressed: () async {
-            await context.read<KycFlowCubit>().cancel();
-            if (context.mounted) leaveKycFlow(context, KycOutcome.failed);
-          },
-          child: const Text('Try later'),
-        ),
-      ],
     );
   }
 }
