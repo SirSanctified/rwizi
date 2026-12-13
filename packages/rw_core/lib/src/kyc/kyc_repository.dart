@@ -18,12 +18,16 @@ class MockKycRepository implements KycRepository {
   MockKycRepository(
     this._store, {
     this.delay = const Duration(milliseconds: 900),
+    this.reviewDuration = const Duration(seconds: 20),
   });
 
   final SecretStore _store;
 
   /// So the "submitting" state is visible.
   final Duration delay;
+
+  /// How long the mock review takes before auto-verifying.
+  final Duration reviewDuration;
 
   /// The debug menu can switch this on to rehearse the offline path.
   bool simulateOffline = false;
@@ -33,13 +37,21 @@ class MockKycRepository implements KycRepository {
   final StreamController<IdentityStatus> _changes =
       StreamController<IdentityStatus>.broadcast();
   IdentityStatus? _status;
+  Timer? _reviewTimer;
 
   Future<IdentityStatus> _current() async {
     final cached = _status;
     if (cached != null) return cached;
     final saved = await _store.read(_statusKey);
-    return _status =
+    final loaded =
         IdentityStatus.values.asNameMap()[saved] ?? IdentityStatus.notStarted;
+    _status = loaded;
+
+    // If the app restarted while still in review, resume the auto-verify timer.
+    if (loaded == IdentityStatus.inReview) {
+      _scheduleAutoVerify();
+    }
+    return loaded;
   }
 
   @override
@@ -66,5 +78,22 @@ class MockKycRepository implements KycRepository {
     _status = status;
     await _store.write(_statusKey, status.name);
     _changes.add(status);
+    if (status == IdentityStatus.inReview) {
+      _scheduleAutoVerify();
+    }
+  }
+
+  void _scheduleAutoVerify() {
+    _reviewTimer?.cancel();
+    _reviewTimer = Timer(reviewDuration, () {
+      if (_status == IdentityStatus.inReview) {
+        unawaited(_setStatus(IdentityStatus.verified));
+      }
+    });
+  }
+
+  void dispose() {
+    _reviewTimer?.cancel();
+    _changes.close();
   }
 }

@@ -104,13 +104,19 @@ class KycPermissionPage extends StatelessWidget {
     switch (access) {
       case CameraAccess.granted:
         // Replace: going back to a permission prompt makes no sense.
-        _next(context, const KycCapturePage(side: PhotoSide.front), replace: true);
+        _next(
+          context,
+          const KycCapturePage(side: PhotoSide.front),
+          replace: true,
+        );
       case CameraAccess.permanentlyDenied || CameraAccess.restricted:
         _next(context, const KycCameraOffPage());
       case CameraAccess.denied:
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Rwizi needs the camera to photograph your document.'),
+            content: Text(
+              'Rwizi needs the camera to photograph your document.',
+            ),
           ),
         );
     }
@@ -121,7 +127,9 @@ class KycPermissionPage extends StatelessWidget {
     return _StepScaffold(
       title: 'Camera access',
       children: [
-        const Text('We use the camera only to photograph your document and face.'),
+        const Text(
+          'We use the camera only to photograph your document and face.',
+        ),
         FilledButton(
           onPressed: () => _request(context),
           child: const Text('Allow camera'),
@@ -139,7 +147,9 @@ class KycCameraOffPage extends StatelessWidget {
     return _StepScaffold(
       title: 'Camera access is off',
       children: [
-        const Text('Turn on camera access for Rwizi in Settings, then come back.'),
+        const Text(
+          'Turn on camera access for Rwizi in Settings, then come back.',
+        ),
         FilledButton(
           onPressed: () => context.read<PermissionService>().openSettings(),
           child: const Text('Open Settings'),
@@ -257,7 +267,7 @@ class _LivenessStatus extends StatelessWidget {
   static String _instruction(LivenessCheck check) => switch (check) {
     LivenessCheck.turnLeft => 'Turn your head left',
     LivenessCheck.turnRight => 'Turn your head right',
-    LivenessCheck.lookUp => 'Look up',
+    LivenessCheck.lookStraight => 'Look straight at the camera',
     LivenessCheck.blink => 'Blink',
     LivenessCheck.smile => 'Smile',
   };
@@ -293,8 +303,10 @@ class KycReviewPage extends StatelessWidget {
       listenWhen: (previous, current) => previous.submit != current.submit,
       listener: (context, state) {
         final problem = switch (state.submit) {
-          SubmitStatus.offline => 'You’re offline. Check your connection and try again.',
-          SubmitStatus.rejected => 'We couldn’t accept this check. Please start again.',
+          SubmitStatus.offline =>
+            'You’re offline. Check your connection and try again.',
+          SubmitStatus.rejected =>
+            'We couldn’t accept this check. Please start again.',
           SubmitStatus.failed => 'Something went wrong. Please try again.',
           _ => null,
         };
@@ -337,7 +349,9 @@ class KycSubmittedPage extends StatelessWidget {
       child: _StepScaffold(
         title: 'Submitted',
         children: [
-          const Text('We’re checking your details. This usually takes under an hour.'),
+          const Text(
+            'We’re checking your details. This usually takes under an hour.',
+          ),
           FilledButton(
             onPressed: () => leaveKycFlow(context, KycOutcome.submitted),
             child: const Text('Done'),

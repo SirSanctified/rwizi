@@ -1,7 +1,7 @@
 part of 'liveness_bloc.dart';
 
 /// The five prompts. The screen turns each into an instruction and an icon.
-enum LivenessCheck { turnLeft, turnRight, lookUp, blink, smile }
+enum LivenessCheck { lookStraight, turnLeft, turnRight, blink, smile }
 
 enum LivenessPhase { idle, running, passed, failed }
 
@@ -27,6 +27,11 @@ class LivenessState {
 
   LivenessCheck? get currentCheck =>
       phase == LivenessPhase.running && current < checks.length
+      ? checks[current]
+      : null;
+
+  LivenessCheck? get failedCheck =>
+      phase == LivenessPhase.failed && current < checks.length
       ? checks[current]
       : null;
 

@@ -43,7 +43,7 @@ class LivenessBloc extends Bloc<LivenessEvent, LivenessState> {
       case _CheckDetected():
         _onCheckDetected(emit);
       case LivenessTimeoutForced():
-        _fail(emit);
+        _onTimeoutForced();
       case LivenessRetryRequested():
         _onRetryRequested(emit);
     }
@@ -83,6 +83,14 @@ class LivenessBloc extends Bloc<LivenessEvent, LivenessState> {
     }
     emit(state.copyWith(current: next, secondsLeft: secondsPerCheck));
     _startCheckTimers();
+  }
+
+  /// Cancels the detector so the check can never pass, letting the
+  /// existing _ticker count down to 0 and trigger _fail() naturally.
+  void _onTimeoutForced() {
+    if (state.phase != LivenessPhase.running) return;
+    _detector?.cancel();
+    _detector = null;
   }
 
   void _fail(Emitter<LivenessState> emit) {

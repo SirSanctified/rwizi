@@ -20,7 +20,27 @@ class CreatePinPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => CreatePinCubit(context.read<PinRepository>()),
-      child: _CreatePinView(intent: intent),
+      child: BlocListener<CreatePinCubit, CreatePinState>(
+        listenWhen: (previous, current) => previous.phase != current.phase,
+        listener: (context, state) {
+          if (state.phase == PinPhase.saved) {
+            final navigator = Navigator.of(context);
+            switch (intent) {
+              case OnboardingIntent.signUp:
+                navigator.pushAndRemoveUntil(
+                  KycFlow.route(entry: KycEntry.onboarding),
+                  (route) => route.isFirst,
+                );
+              case OnboardingIntent.signIn:
+                // Saving the PIN already switched AppGate to the tabs underneath,
+                // so removing the onboarding screens reveals them.
+                navigator.popUntil((route) => route.isFirst);
+            }
+          }
+        },
+
+        child: _CreatePinView(intent: intent),
+      ),
     );
   }
 }
@@ -60,7 +80,6 @@ class _CreatePinView extends StatelessWidget {
                       _Feedback(),
                       SizedBox(height: RwSpace.md),
                       _SecurityNote(),
-                      _SavedBanner(intent: intent),
                       Spacer(),
                       SizedBox(height: RwSpace.lg),
                       _Pad(),
@@ -222,79 +241,6 @@ class _SecurityNote extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SavedBanner extends StatelessWidget {
-  const _SavedBanner({required this.intent});
-
-  final OnboardingIntent intent;
-  @override
-  Widget build(BuildContext context) {
-    final saved = context.select(
-      (CreatePinCubit cubit) => cubit.state.phase == PinPhase.saved,
-    );
-    if (!saved) return const SizedBox.shrink();
-
-    final colors = RwTokens.of(context).tone(RwTone.success);
-    return Padding(
-      padding: const EdgeInsets.only(top: RwSpace.sm),
-      child: Semantics(
-        liveRegion: true,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.tint,
-            borderRadius: const BorderRadius.all(Radius.circular(RwRadius.lg)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              RwSpace.md,
-              RwSpace.xs,
-              RwSpace.xs,
-              RwSpace.xs,
-            ),
-            child: Row(
-              spacing: RwSpace.sm,
-              children: [
-                Expanded(
-                  child: Text(
-                    'PIN confirmed and saved',
-                    style: RwType.label.copyWith(
-                      color: colors.onTint,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                FilledButton(
-                  // The one place this screen overrides the theme: a
-                  // compact green button inside a green banner.
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.fill,
-                    foregroundColor: colors.onFill,
-                    minimumSize: const Size(0, 44),
-                  ),
-                  onPressed: () {
-                    final navigator = Navigator.of(context);
-                    switch (intent) {
-                      case OnboardingIntent.signUp:
-                        navigator.pushAndRemoveUntil(
-                          KycFlow.route(entry: KycEntry.onboarding),
-                          (route) => route.isFirst,
-                        );
-                      case OnboardingIntent.signIn:
-                        // Saving the PIN already switched AppGate to the tabs underneath,
-                        // so removing the onboarding screens reveals them.
-                        navigator.popUntil((route) => route.isFirst);
-                    }
-                  },
-                  child: const Text('Continue'),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
