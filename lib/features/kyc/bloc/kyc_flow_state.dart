@@ -13,7 +13,7 @@ enum SubmitStatus { idle, submitting, submitted, rejected, offline, failed }
 class KycFlowState {
   const KycFlowState({
     required this.entry,
-    this.documentType,
+    this.documentType = DocumentType.passport,
     this.front,
     this.back,
     this.liveness = LivenessResult.notStarted,
@@ -23,7 +23,7 @@ class KycFlowState {
   });
 
   final KycEntry entry;
-  final DocumentType? documentType;
+  final DocumentType documentType;
   final KycPhoto? front;
   final KycPhoto? back;
   final LivenessResult liveness;
@@ -31,12 +31,15 @@ class KycFlowState {
   final bool isSavingPhoto;
   final bool photoSaveFailed;
 
-  /// Every photo the chosen document needs has been taken.
-  bool get photosComplete {
-    final type = documentType;
-    if (type == null || front == null) return false;
-    return !type.needsBack || back != null;
+  /// The side the screen asks for next; null once every photo is in.
+  /// After a Retake, it's the side that was cleared.
+  PhotoSide? get nextSide {
+    if (front == null) return PhotoSide.front;
+    if (documentType.needsBack && back == null) return PhotoSide.back;
+    return null;
   }
+
+  bool get photosComplete => nextSide == null;
 
   bool get canSubmit =>
       photosComplete &&
@@ -50,7 +53,7 @@ class KycFlowState {
   /// Nullable fields take a function, so copyWith can tell "leave it" (no
   /// argument) from "clear it" (`front: () => null`).
   KycFlowState copyWith({
-    DocumentType? Function()? documentType,
+    DocumentType? documentType,
     KycPhoto? Function()? front,
     KycPhoto? Function()? back,
     LivenessResult? liveness,
@@ -60,7 +63,7 @@ class KycFlowState {
   }) {
     return KycFlowState(
       entry: entry,
-      documentType: documentType != null ? documentType() : this.documentType,
+      documentType: documentType ?? this.documentType,
       front: front != null ? front() : this.front,
       back: back != null ? back() : this.back,
       liveness: liveness ?? this.liveness,

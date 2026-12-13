@@ -37,6 +37,8 @@ class KycFlow extends StatefulWidget {
 class _KycFlowState extends State<KycFlow> {
   // A GlobalKey must survive rebuilds, so it lives in State, not build().
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final RouteObserver<ModalRoute<void>> kycRouteObserver =
+      RouteObserver<ModalRoute<void>>();
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +67,7 @@ class _KycFlowState extends State<KycFlow> {
         onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
         child: Navigator(
           key: _navigatorKey,
+          observers: [kycRouteObserver],
           onGenerateInitialRoutes: (navigator, initialRoute) => [
             MaterialPageRoute<void>(builder: (_) => const KycIntroPage()),
           ],

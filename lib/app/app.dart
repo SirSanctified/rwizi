@@ -5,6 +5,7 @@ import 'package:rw_ui/rw_ui.dart';
 
 import '../features/auth/bloc/auth_bloc.dart';
 import '../features/identity/bloc/identity_cubit.dart';
+import '../services/file_pick_service.dart';
 import '../services/permission_service.dart';
 import '../services/camera_service.dart';
 import 'app_gate.dart';
@@ -51,6 +52,10 @@ class RwiziApp extends StatelessWidget {
         ),
         RepositoryProvider<CameraService>(
           create: (_) => const PluginCameraService(),
+        ),
+
+        RepositoryProvider<FilePickService>(
+          create: (_) => const PluginFilePickService(),
         ),
       ],
       child: MultiBlocProvider(

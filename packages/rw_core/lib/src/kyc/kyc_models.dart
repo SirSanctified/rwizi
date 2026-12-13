@@ -6,14 +6,22 @@ import '../validators/upload_rules.dart';
 
 /// The documents Rwizi accepts.
 enum DocumentType {
-  passport(needsBack: false),
-  nationalId(needsBack: true),
-  drivingLicence(needsBack: true);
+  passport(needsBack: false, widthMm: 125, heightMm: 88),
+  nationalId(needsBack: true, widthMm: 85.6, heightMm: 53.98),
+  drivingLicence(needsBack: true, widthMm: 85.6, heightMm: 53.98);
 
-  const DocumentType({required this.needsBack});
+  const DocumentType({
+    required this.needsBack,
+    required this.widthMm,
+    required this.heightMm,
+  });
 
-  /// A passport is one photo page; cards have two sides.
   final bool needsBack;
+  final double widthMm;
+  final double heightMm;
+
+  /// For the frame: a passport page is wider for its height than a card.
+  double get aspectRatio => widthMm / heightMm;
 }
 
 enum PhotoSide { front, back }

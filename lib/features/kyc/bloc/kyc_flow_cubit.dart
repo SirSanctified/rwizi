@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rw_core/rw_core.dart';
@@ -14,13 +15,10 @@ import 'kyc_flow_state.dart';
 class KycFlowCubit extends Cubit<KycFlowState> {
   KycFlowCubit({
     required KycEntry entry,
-    required KycRepository kyc,
-    required PhotoVault vault,
-    required bool uploadsAreCopies,
-  }) : _kyc = kyc,
-       _vault = vault,
-       _uploadsAreCopies = uploadsAreCopies,
-       super(KycFlowState(entry: entry));
+    required this._kyc,
+    required this._vault,
+    required this._uploadsAreCopies,
+  }) : super(KycFlowState(entry: entry));
 
   /// True on phones, where file_picker hands back its own copy (safe to
   /// delete). False on desktop, where it's the person's real file.
@@ -28,23 +26,38 @@ class KycFlowCubit extends Cubit<KycFlowState> {
   final KycRepository _kyc;
   final PhotoVault _vault;
 
-  /// A camera photo: the camera's own JPEG, deleted once encrypted.
-  Future<void> photoTaken(PhotoSide side, String path) =>
-      _save(side, UploadKind.jpeg, () => _vault.storeFile(path));
+  Future<void> photoTaken(String path) =>
+      _save(UploadKind.jpeg, () => _vault.storeFile(path), plainCopy: path);
 
-  /// A file from file_picker, already checked with UploadRules.
-  Future<void> fileUploaded(PhotoSide side, String path, UploadKind kind) =>
-      _save(
-        side,
-        kind,
-        () => _vault.storeFile(path, deleteOriginal: _uploadsAreCopies),
-      );
+  /// A camera photo: the camera's own JPEG, deleted once encrypted.
+  Future<void> fileUploaded(String path, UploadKind kind) => _save(
+    kind,
+    () => _vault.storeFile(path, deleteOriginal: _uploadsAreCopies),
+    plainCopy: _uploadsAreCopies ? path : null,
+  );
+
+  /// The bundled sample, on a device with no camera. Must be a JPEG.
+  Future<void> sampleUsed(List<int> bytes) =>
+      _save(UploadKind.jpeg, () => _vault.storeBytes(bytes));
+
+  /// A file that failed UploadRules. On phones, file_picker's copy is an
+  /// unencrypted file in the app's cache, so it goes now.
+  Future<void> uploadRejected(String path) async {
+    if (_uploadsAreCopies) await _deletePlain(path);
+  }
 
   Future<void> _save(
-    PhotoSide side,
     UploadKind kind,
-    Future<PhotoRef> Function() store,
-  ) async {
+    Future<PhotoRef> Function() store, {
+    String? plainCopy,
+  }) async {
+    final side = state.nextSide;
+    if (side == null || state.isSavingPhoto) {
+      // The screen disables the shutter and Upload in both cases; this is a
+      // backstop. Never leave the unencrypted file behind.
+      if (plainCopy != null) await _deletePlain(plainCopy);
+      return;
+    }
     if (state.isSavingPhoto) return; // droppable: a double tap saves once
     emit(state.copyWith(isSavingPhoto: true, photoSaveFailed: false));
 
@@ -74,16 +87,17 @@ class KycFlowCubit extends Cubit<KycFlowState> {
     );
   }
 
+  Future<void> _deletePlain(String path) async {
+    final file = File(path);
+    if (await file.exists()) await file.delete();
+  }
+
   void chooseDocument(DocumentType type) {
     if (type == state.documentType) return;
     // Photos of the previous document no longer fit.
     unawaited(_deletePhotos(state.photos));
     emit(
-      state.copyWith(
-        documentType: () => type,
-        front: () => null,
-        back: () => null,
-      ),
+      state.copyWith(documentType: type, front: () => null, back: () => null),
     );
   }
 
@@ -111,7 +125,7 @@ class KycFlowCubit extends Cubit<KycFlowState> {
     try {
       result = await _kyc.submit(
         KycSubmission(
-          documentType: state.documentType!,
+          documentType: state.documentType,
           front: state.front!,
           back: state.back,
           livenessPassed: state.liveness == LivenessResult.passed,

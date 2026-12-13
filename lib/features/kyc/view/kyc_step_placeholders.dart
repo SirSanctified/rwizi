@@ -3,14 +3,11 @@
 // be walked with the mocks before any design work. Replace them one at a
 // time with the real screens, moving each into its own file.
 
-import 'dart:io';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
-import '../bloc/camera_permission_cubit.dart';
 import '../bloc/kyc_flow_cubit.dart';
 import '../bloc/kyc_flow_state.dart';
 import '../kyc_flow.dart';
@@ -59,193 +56,6 @@ class _StepScaffold extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class KycDocTypePage extends StatelessWidget {
-  const KycDocTypePage({super.key});
-
-  Future<void> _choose(BuildContext context, DocumentType type) async {
-    context.read<KycFlowCubit>().chooseDocument(type);
-    final access = await context.read<CameraPermissionCubit>().check();
-    if (!context.mounted) return;
-    _next(context, switch (access) {
-      CameraPermissionState.granted => const KycCapturePage(
-        side: PhotoSide.front,
-      ),
-      CameraPermissionState.noCamera => const KycNoCameraPage(),
-      CameraPermissionState.notAsked => const KycPermissionPage(),
-      _ => const KycCameraOffPage(),
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return _StepScaffold(
-      title: 'Choose your document',
-      children: [
-        for (final type in DocumentType.values)
-          OutlinedButton(
-            onPressed: () => _choose(context, type),
-            child: Text(type.name),
-          ),
-      ],
-    );
-  }
-}
-
-class KycPermissionPage extends StatelessWidget {
-  const KycPermissionPage({super.key});
-
-  Future<void> _request(BuildContext context) async {
-    final access = await context.read<CameraPermissionCubit>().request();
-    if (!context.mounted) return;
-    _next(
-      context,
-      access == CameraPermissionState.granted
-          ? const KycCapturePage(side: PhotoSide.front)
-          : const KycCameraOffPage(),
-      replace: true,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return _StepScaffold(
-      title: 'Camera access',
-      children: [
-        const Text(
-          'We use the camera only to photograph your document and face.',
-        ),
-        FilledButton(
-          onPressed: () => _request(context),
-          child: const Text('Allow camera'),
-        ),
-      ],
-    );
-  }
-}
-
-class KycCameraOffPage extends StatefulWidget {
-  const KycCameraOffPage({super.key});
-
-  @override
-  State<KycCameraOffPage> createState() => _KycCameraOffPageState();
-}
-
-class _KycCameraOffPageState extends State<KycCameraOffPage> {
-  late final AppLifecycleListener _lifecycle;
-
-  @override
-  void initState() {
-    super.initState();
-    // Back from Settings: check again.
-    _lifecycle = AppLifecycleListener(
-      onResume: () => context.read<CameraPermissionCubit>().check(),
-    );
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final access = context.watch<CameraPermissionCubit>().state;
-    return BlocListener<CameraPermissionCubit, CameraPermissionState>(
-      listenWhen: (_, current) => current == CameraPermissionState.granted,
-      listener: (context, _) => _next(
-        context,
-        const KycCapturePage(side: PhotoSide.front),
-        replace: true,
-      ),
-      child: _StepScaffold(
-        title: 'Camera access is off',
-        children: [
-          if (access == CameraPermissionState.denied)
-            FilledButton(
-              onPressed: () => context.read<CameraPermissionCubit>().request(),
-              child: const Text('Ask again'),
-            )
-          else
-            FilledButton(
-              onPressed: () =>
-                  context.read<CameraPermissionCubit>().openSettings(),
-              child: const Text('Open Settings'),
-            ),
-          TextButton(
-            // Back to Document type, where Upload lives.
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Upload instead'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class KycNoCameraPage extends StatelessWidget {
-  const KycNoCameraPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return _StepScaffold(
-      title: 'No camera found',
-      children: [
-        FilledButton(
-          onPressed: () =>
-              _next(context, const KycCapturePage(side: PhotoSide.front)),
-          child: const Text('Continue with test photos'),
-        ),
-      ],
-    );
-  }
-}
-
-class KycCapturePage extends StatelessWidget {
-  const KycCapturePage({required this.side, super.key});
-
-  final PhotoSide side;
-
-  /// Stands in for the camera: writes a small file and hands it to the
-  /// cubit exactly as a real capture will.
-  Future<void> _takeTestPhoto(BuildContext context) async {
-    final cubit = context.read<KycFlowCubit>();
-    final file = File(
-      '${Directory.systemTemp.path}/placeholder_${side.name}_'
-      '${DateTime.now().microsecondsSinceEpoch}.jpg',
-    );
-    await file.writeAsBytes(List<int>.filled(1024, side.index + 1));
-    await cubit.photoTaken(side, file.path);
-    if (!context.mounted || cubit.state.photoSaveFailed) return;
-
-    final needsBack = cubit.state.documentType?.needsBack ?? false;
-    _next(
-      context,
-      side == PhotoSide.front && needsBack
-          ? const KycCapturePage(side: PhotoSide.back)
-          : const KycSelfiePage(),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final (saving, failed) = context.select(
-      (KycFlowCubit cubit) =>
-          (cubit.state.isSavingPhoto, cubit.state.photoSaveFailed),
-    );
-    return _StepScaffold(
-      title: side == PhotoSide.front ? 'Front of document' : 'Back of document',
-      children: [
-        if (failed) const Text('That photo couldn’t be saved. Try again.'),
-        FilledButton(
-          onPressed: saving ? null : () => _takeTestPhoto(context),
-          child: Text(saving ? 'Saving…' : 'Take test photo'),
-        ),
-      ],
     );
   }
 }
@@ -366,7 +176,7 @@ class KycReviewPage extends StatelessWidget {
       child: _StepScaffold(
         title: 'Review',
         children: [
-          Text('Document: ${flow.documentType?.name ?? '—'}'),
+          Text('Document: ${flow.documentType.name}'),
           Text('Photos: ${flow.photos.length}'),
           Text('Liveness: ${flow.liveness.name}'),
           FilledButton(

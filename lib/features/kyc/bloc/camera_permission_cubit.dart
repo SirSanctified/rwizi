@@ -44,6 +44,7 @@ class CameraPermissionCubit extends Cubit<CameraPermissionState> {
   /// Is there a camera, and is it allowed? Also called on resume, after
   /// the person comes back from Settings.
   Future<CameraPermissionState> check() async {
+    if (_requesting) return state;
     if (!await _cameras.hasCamera()) {
       return _emit(CameraPermissionState.noCamera);
     }

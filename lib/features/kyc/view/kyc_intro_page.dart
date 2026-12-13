@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rw_ui/rw_ui.dart';
 
 import '../../kyc/kyc_flow.dart';
-import '../../kyc/view/kyc_step_placeholders.dart';
 import '../../onboarding/widgets/onboarding_header.dart';
 import '../../../utils.dart';
+import 'kyc_document_page.dart';
 
 /// Step 4 of 4. A placeholder so the flow runs end to end; the identity
 /// check (documents, camera, liveness) gets built here next.
@@ -235,7 +235,7 @@ class _Actions extends StatelessWidget {
         FilledButton(
           onPressed: () {
             Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const KycDocTypePage()),
+              MaterialPageRoute<void>(builder: (_) => const KycDocumentPage()),
             );
           },
           child: Text('Start'),
