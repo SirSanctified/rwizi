@@ -6,8 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
-import 'package:rwizi/features/kyc/view/kyc_liveness_page.dart';
-import 'package:rwizi/features/kyc/view/widgets/camera_access_panel.dart';
 
 import '../../../services/file_pick_service.dart';
 import '../bloc/camera_permission_cubit.dart';
@@ -15,7 +13,9 @@ import '../bloc/kyc_flow_cubit.dart';
 import '../bloc/kyc_flow_state.dart';
 import '../kyc_flow.dart';
 // Until the real Liveness and Photo review screens replace them.
-import 'kyc_step_placeholders.dart' show KycReviewPage;
+import 'widgets/camera_access_panel.dart';
+import 'kyc_photo_review_page.dart';
+import 'kyc_liveness_page.dart';
 
 /// The camera UI stays dark in both themes, like the system camera app.
 const Color _cameraBackground = Color(0xFF1C2422);
@@ -267,7 +267,8 @@ class _KycDocumentPageState extends State<KycDocumentPage> with RouteAware {
     final done = context.read<KycFlowCubit>().state.livenessComplete;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => done ? const KycReviewPage() : const KycLivenessPage(),
+        builder: (_) =>
+            done ? const KycPhotoReviewPage() : const KycLivenessPage(),
       ),
     );
   }

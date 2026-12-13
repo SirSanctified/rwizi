@@ -14,10 +14,9 @@ import '../bloc/camera_permission_cubit.dart';
 import '../bloc/kyc_flow_cubit.dart';
 import '../kyc_flow.dart';
 import '../liveness/bloc/liveness_bloc.dart';
-// Until the real Photo review replaces it.
-import 'kyc_step_placeholders.dart' show KycReviewPage;
 import 'widgets/camera_access_panel.dart';
 import 'widgets/camera_cover_preview.dart';
+import 'kyc_photo_review_page.dart';
 
 // The camera screens stay dark in both themes, like the system camera app.
 const Color _cameraBackground = Color(0xFF1C2422);
@@ -293,7 +292,9 @@ class _LivenessViewState extends State<_LivenessView> with RouteAware {
             // Replace: Back from Photo review goes to Your document, not
             // to a finished check.
             Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(builder: (_) => const KycReviewPage()),
+              MaterialPageRoute<void>(
+                builder: (_) => const KycPhotoReviewPage(),
+              ),
             );
           },
         ),
