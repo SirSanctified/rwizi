@@ -50,9 +50,10 @@ class _CreatePinView extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      OnboardingHeader(step: 3),
+                      if (intent == OnboardingIntent.signUp)
+                        OnboardingHeader(step: 3),
                       SizedBox(height: RwSpace.lg),
-                      _Prompt(),
+                      _Prompt(intent: intent),
                       SizedBox(height: RwSpace.xl),
                       _Dots(),
                       SizedBox(height: RwSpace.md),
@@ -76,7 +77,9 @@ class _CreatePinView extends StatelessWidget {
 }
 
 class _Prompt extends StatelessWidget {
-  const _Prompt();
+  const _Prompt({required this.intent});
+
+  final OnboardingIntent intent;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +92,8 @@ class _Prompt extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const OnboardingStepLabel(step: 3),
+        if (intent == OnboardingIntent.signUp)
+          const OnboardingStepLabel(step: 3),
         const SizedBox(height: RwSpace.xs),
         Semantics(
           header: true,

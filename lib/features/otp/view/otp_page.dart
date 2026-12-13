@@ -58,15 +58,16 @@ class _OtpView extends StatelessWidget {
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: const [
-                        OnboardingHeader(step: 2),
-                        SizedBox(height: RwSpace.lg),
-                        _CodeSection(),
-                        SizedBox(height: RwSpace.lg),
-                        _DemoNote(),
-                        Spacer(),
-                        SizedBox(height: RwSpace.lg),
-                        _Action(),
+                      children: [
+                        if (intent == OnboardingIntent.signUp)
+                          const OnboardingHeader(step: 2),
+                        const SizedBox(height: RwSpace.lg),
+                        _CodeSection(intent: intent),
+                        const SizedBox(height: RwSpace.lg),
+                        const _DemoNote(),
+                        const Spacer(),
+                        const SizedBox(height: RwSpace.lg),
+                        const _Action(),
                       ],
                     ),
                   ),
@@ -81,7 +82,9 @@ class _OtpView extends StatelessWidget {
 }
 
 class _CodeSection extends StatelessWidget {
-  const _CodeSection();
+  const _CodeSection({required this.intent});
+
+  final OnboardingIntent intent;
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +96,7 @@ class _CodeSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OnboardingStepLabel(step: 2),
+        if (intent == OnboardingIntent.signUp) OnboardingStepLabel(step: 2),
         const SizedBox(height: RwSpace.xs),
         Semantics(
           header: true,

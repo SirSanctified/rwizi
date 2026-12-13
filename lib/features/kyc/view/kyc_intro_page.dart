@@ -10,11 +10,14 @@ import '../../../utils.dart';
 /// Step 4 of 4. A placeholder so the flow runs end to end; the identity
 /// check (documents, camera, liveness) gets built here next.
 class KycIntroPage extends StatelessWidget {
-  const KycIntroPage({super.key});
+  const KycIntroPage({super.key, this.entry = KycEntry.onboarding});
+
+  final KycEntry? entry;
 
   @override
   Widget build(BuildContext context) {
     final t = RwTokens.of(context);
+    final bool showLabel = entry != null && entry == KycEntry.onboarding;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: Theme.of(context).appBarTheme.systemOverlayStyle!,
       child: Scaffold(
@@ -43,9 +46,9 @@ class KycIntroPage extends StatelessWidget {
                           fit: BoxFit.contain,
                         ),
                       ),
-                      const SizedBox(height: RwSpace.lg),
-                      const OnboardingStepLabel(step: 4),
-                      const SizedBox(height: RwSpace.xs),
+                      SizedBox(height: RwSpace.lg),
+                      if (showLabel) const OnboardingStepLabel(step: 4),
+                      if (showLabel) const SizedBox(height: RwSpace.xs),
                       Semantics(
                         header: true,
                         child: Text(
