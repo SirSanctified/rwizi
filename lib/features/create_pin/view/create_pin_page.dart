@@ -4,26 +4,31 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
-import '../../kyc/view/kyc_intro_page.dart';
+import '../../kyc/kyc_flow.dart';
 import '../../onboarding/widgets/onboarding_header.dart';
+import '../../onboarding/onboarding_intent.dart';
 import '../bloc/create_pin_cubit.dart';
 import '../bloc/create_pin_state.dart';
 
 /// Step 3 of 4. Creates the cubit; everything below only draws its state.
 class CreatePinPage extends StatelessWidget {
-  const CreatePinPage({super.key});
+  const CreatePinPage({super.key, required this.intent});
+
+  final OnboardingIntent intent;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => CreatePinCubit(context.read<PinRepository>()),
-      child: const _CreatePinView(),
+      child: _CreatePinView(intent: intent),
     );
   }
 }
 
 class _CreatePinView extends StatelessWidget {
-  const _CreatePinView();
+  const _CreatePinView({required this.intent});
+
+  final OnboardingIntent intent;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +49,7 @@ class _CreatePinView extends StatelessWidget {
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: const [
+                    children: [
                       OnboardingHeader(step: 3),
                       SizedBox(height: RwSpace.lg),
                       _Prompt(),
@@ -54,7 +59,7 @@ class _CreatePinView extends StatelessWidget {
                       _Feedback(),
                       SizedBox(height: RwSpace.md),
                       _SecurityNote(),
-                      _SavedBanner(),
+                      _SavedBanner(intent: intent),
                       Spacer(),
                       SizedBox(height: RwSpace.lg),
                       _Pad(),
@@ -220,8 +225,9 @@ class _SecurityNote extends StatelessWidget {
 }
 
 class _SavedBanner extends StatelessWidget {
-  const _SavedBanner();
+  const _SavedBanner({required this.intent});
 
+  final OnboardingIntent intent;
   @override
   Widget build(BuildContext context) {
     final saved = context.select(
@@ -266,11 +272,20 @@ class _SavedBanner extends StatelessWidget {
                     foregroundColor: colors.onFill,
                     minimumSize: const Size(0, 44),
                   ),
-                  onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const KycIntroPage(),
-                    ),
-                  ),
+                  onPressed: () {
+                    final navigator = Navigator.of(context);
+                    switch (intent) {
+                      case OnboardingIntent.signUp:
+                        navigator.pushAndRemoveUntil(
+                          KycFlow.route(entry: KycEntry.onboarding),
+                          (route) => route.isFirst,
+                        );
+                      case OnboardingIntent.signIn:
+                        // Saving the PIN already switched AppGate to the tabs underneath,
+                        // so removing the onboarding screens reveals them.
+                        navigator.popUntil((route) => route.isFirst);
+                    }
+                  },
                   child: const Text('Continue'),
                 ),
               ],

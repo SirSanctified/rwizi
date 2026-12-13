@@ -1,32 +1,58 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:rw_core/rw_core.dart';
 
 import 'app/app.dart';
 import 'app/settings_cubit.dart';
-import 'services/settings_store.dart';
+import 'core/bloc/app_bloc_observer.dart';
 import 'services/flutter_secret_store.dart';
+import 'services/settings_store.dart';
 
 Future<void> main() async {
   // Plugins such as secure storage talk to the platform, which needs the
   // binding before runApp.
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Before any bloc exists, so the observer sees all of them.
+  Bloc.observer = const AppBlocObserver();
   _registerFontLicence();
 
-  // One storage instance for the whole app, so every read and write uses the
-  // same options. The PIN store will share it.
-  const FlutterSecureStorage storage = FlutterSecureStorage();
+  // One storage instance for the whole app, so every read and write uses
+  // the same options.
+  const storage = FlutterSecureStorage();
+  const secrets = FlutterSecretStore(storage);
+  final vault = AesGcmPhotoVault(secrets);
+
+  // Photos left by a KYC flow that never finished (the app was killed, the
+  // phone restarted). The privacy rule says abandoned photos are deleted.
+  try {
+    await vault.deleteAll();
+  } on Exception catch (error, stackTrace) {
+    developer.log(
+      'Start-up photo sweep failed',
+      name: 'kyc',
+      error: error,
+      stackTrace: stackTrace,
+      level: 1000,
+    );
+  }
 
   // Await the saved theme before the first frame: no light-to-dark flash.
-  final SettingsCubit settings = await SettingsCubit.load(
-    SecureSettingsStore(storage),
+  final settings = await SettingsCubit.load(SecureSettingsStore(storage));
+
+  runApp(
+    RwiziApp(
+      settings: settings,
+      secrets: secrets,
+      pins: SecurePinRepository(secrets),
+      vault: vault,
+    ),
   );
-
-  final pins = SecurePinRepository(FlutterSecretStore(storage));
-
-  runApp(RwiziApp(settings: settings, pinRepository: pins));
 }
 
 /// Manrope is bundled under the SIL Open Font License, which asks for the
@@ -34,9 +60,7 @@ Future<void> main() async {
 /// (showLicensePage), next to the packages' licences.
 void _registerFontLicence() {
   LicenseRegistry.addLicense(() async* {
-    final String text = await rootBundle.loadString(
-      'assets/fonts/manrope/OFL.txt',
-    );
+    final text = await rootBundle.loadString('assets/fonts/manrope/OFL.txt');
     yield LicenseEntryWithLineBreaks(<String>['Manrope'], text);
   });
 }

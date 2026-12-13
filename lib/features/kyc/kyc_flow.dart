@@ -1,0 +1,90 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rw_core/rw_core.dart';
+
+import 'bloc/kyc_flow_cubit.dart';
+import 'bloc/kyc_flow_state.dart';
+import 'view/kyc_intro_page.dart';
+
+export 'bloc/kyc_flow_state.dart' show KycEntry;
+
+/// How the flow ended. Returned to whoever opened it.
+enum KycOutcome { submitted, cancelled, failed }
+
+/// The identity check. From outside it's one route; inside, its own
+/// Navigator holds the steps, and the flow cubit sits above that Navigator
+/// so every step shares it.
+///
+/// Open it on the app's Navigator so it covers the tab bar:
+/// `Navigator.of(context, rootNavigator: true).push(KycFlow.route(entry: ...))`
+class KycFlow extends StatefulWidget {
+  const KycFlow({required this.entry, super.key});
+
+  final KycEntry entry;
+
+  static Route<KycOutcome> route({required KycEntry entry}) {
+    return MaterialPageRoute<KycOutcome>(builder: (_) => KycFlow(entry: entry));
+  }
+
+  @override
+  State<KycFlow> createState() => _KycFlowState();
+}
+
+class _KycFlowState extends State<KycFlow> {
+  // A GlobalKey must survive rebuilds, so it lives in State, not build().
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => KycFlowCubit(
+        entry: widget.entry,
+        kyc: context.read<KycRepository>(),
+        vault: context.read<PhotoVault>(),
+      ),
+      child: NavigatorPopHandler<Object?>(
+        // System Back pops a step inside the flow first. On the first step,
+        // the app's Navigator pops the whole flow.
+        onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
+        child: Navigator(
+          key: _navigatorKey,
+          onGenerateInitialRoutes: (navigator, initialRoute) => [
+            MaterialPageRoute<void>(builder: (_) => const KycIntroPage()),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Leaves the whole flow from any step, returning [outcome] to whoever
+/// opened it. Inside the flow, Navigator.of(context) is the flow's own
+/// Navigator; this uses the app's.
+void leaveKycFlow(BuildContext context, KycOutcome outcome) {
+  Navigator.of(context, rootNavigator: true).pop(outcome);
+}
+
+/// Asks before leaving, deletes the photos if the person agrees, then
+/// leaves. For the close button and Back on steps that hold photos.
+Future<void> confirmLeaveKycFlow(BuildContext context) async {
+  final leave = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Leave verification?'),
+      content: const Text('Your photos will be deleted from this phone.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Stay'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Leave'),
+        ),
+      ],
+    ),
+  );
+  if (leave != true || !context.mounted) return;
+  await context.read<KycFlowCubit>().cancel();
+  if (context.mounted) leaveKycFlow(context, KycOutcome.cancelled);
+}

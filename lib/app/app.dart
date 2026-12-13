@@ -1,51 +1,86 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
-import '../features/welcome/view/welcome_page.dart';
+import '../features/auth/bloc/auth_bloc.dart';
+import '../features/identity/bloc/identity_cubit.dart';
+import '../services/permission_service.dart';
+import 'app_gate.dart';
+import 'auto_lock.dart';
 import 'settings_cubit.dart';
 
-/// The root widget: theme, theme mode and, for now, the Foundations page.
+/// The root widget, and the composition root: the one place that decides
+/// which implementation each interface gets. Swap a mock for a real API
+/// client here, and nothing else changes.
+///
+/// Order matters: repositories first, then the app-wide blocs built from
+/// them, then MaterialApp, so every route can reach all of them.
 class RwiziApp extends StatelessWidget {
-  /// [settings] is loaded in main before the first frame.
+  /// Everything here is created in main: [settings] must be loaded before
+  /// the first frame, and the others share one secure store.
   const RwiziApp({
     required this.settings,
-    required this.pinRepository,
+    required this.secrets,
+    required this.pins,
+    required this.vault,
     super.key,
   });
-  final PinRepository pinRepository;
 
   final SettingsCubit settings;
+  final SecretStore secrets;
+  final PinRepository pins;
+  final PhotoVault vault;
 
   @override
   Widget build(BuildContext context) {
-    // .value because main created the cubit; BlocProvider shares it but
-    // doesn't own it.
     return MultiRepositoryProvider(
       providers: [
-        RepositoryProvider<AuthRepository>(
-          create: (_) => const MockAuthRepository(),
+        // .value: main created these, so the providers share them but
+        // don't own them.
+        RepositoryProvider<PinRepository>.value(value: pins),
+        RepositoryProvider<PhotoVault>.value(value: vault),
+        // Keep your existing AuthRepository line if it differs from this.
+        RepositoryProvider<AuthRepository>(create: (_) => MockAuthRepository()),
+        RepositoryProvider<KycRepository>(
+          create: (_) => MockKycRepository(secrets),
         ),
-        RepositoryProvider<PinRepository>.value(value: pinRepository),
+        RepositoryProvider<PermissionService>(
+          create: (_) => const PermissionHandlerService(),
+        ),
       ],
-      child: BlocProvider<SettingsCubit>.value(
-        value: settings,
-        // Rebuilds MaterialApp only when the theme mode changes, not when
-        // other settings do.
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<SettingsCubit>.value(value: settings),
+          // Read at once by AppGate, so lazy creation makes no difference.
+          BlocProvider<AuthBloc>(
+            create: (context) =>
+                AuthBloc(pins: context.read<PinRepository>())
+                  ..add(const AuthStarted()),
+          ),
+          // Created when Home or Profile first reads it. Its stream starts
+          // with the current status, so starting late misses nothing.
+          BlocProvider<IdentityCubit>(
+            create: (context) =>
+                IdentityCubit(context.read<KycRepository>())..start(),
+          ),
+        ],
         child: BlocSelector<SettingsCubit, SettingsState, ThemeMode>(
-          selector: (SettingsState state) => state.themeMode,
-          builder: (BuildContext context, ThemeMode themeMode) {
+          selector: (state) => state.themeMode,
+          builder: (context, themeMode) {
             return MaterialApp(
               title: 'Rwizi',
               debugShowCheckedModeBanner: false,
               theme: RwTheme.light(),
               darkTheme: RwTheme.dark(),
-              // ThemeMode.system follows the phone. MaterialApp animates
-              // between the two themes, which is what RwTokens.lerp is for.
               themeMode: themeMode,
-              // Replaced by AppGate once sign-in exists.
-              home: const WelcomePage(),
+              // The bottom of the stack, chosen by AuthBloc. Nothing pushes
+              // or replaces it.
+              home: const AppGate(),
+              // builder wraps the Navigator itself, so the lock covers every
+              // route, including flows pushed above the tabs.
+              builder: (context, child) =>
+                  AutoLock(child: LockCover(child: child!)),
             );
           },
         ),

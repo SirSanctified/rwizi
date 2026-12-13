@@ -6,23 +6,27 @@ import 'package:rw_ui/rw_ui.dart';
 
 import '../../create_pin/view/create_pin_page.dart';
 import '../../onboarding/widgets/onboarding_header.dart';
+import '../../onboarding/onboarding_intent.dart';
 import '../bloc/otp_cubit.dart';
 import '../bloc/otp_state.dart';
 
 class OtpPage extends StatelessWidget {
-  const OtpPage({super.key});
+  const OtpPage({super.key, required this.intent});
 
+  final OnboardingIntent intent;
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => OtpCubit(context.read<AuthRepository>()),
-      child: const _OtpView(),
+      child: _OtpView(intent: intent),
     );
   }
 }
 
 class _OtpView extends StatelessWidget {
-  const _OtpView();
+  const _OtpView({required this.intent});
+
+  final OnboardingIntent intent;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +36,9 @@ class _OtpView extends StatelessWidget {
           current.status == OtpStatus.verified,
       listener: (context, state) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => const CreatePinPage()),
+          MaterialPageRoute<void>(
+            builder: (_) => CreatePinPage(intent: intent),
+          ),
         );
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(

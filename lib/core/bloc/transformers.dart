@@ -2,15 +2,24 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+// Event transformers decide what happens when an event arrives while the
+// handler for the previous one is still running. Bloc's default runs them
+// all at once (concurrent). bloc_concurrency isn't on the allowed package
+// list, so these live here.
+//
+// A transformer applies to one on<E> handler. To make a whole bloc
+// sequential, register a single handler for the sealed base event.
+
 /// One at a time, in order. asyncExpand waits for each handler to finish.
 EventTransformer<E> sequential<E>() =>
     (events, mapper) => events.asyncExpand(mapper);
 
-/// Ignore new events while a handler is running.
+/// Ignore new events while a handler is running: submit buttons.
 EventTransformer<E> droppable<E>() => _oneAtATime(restart: false);
 
-/// A new event cancels the running handler. Bloc then ignores that
-/// handler's later emits.
+/// A new event cancels the running handler: search as you type. Bloc then
+/// ignores the old handler's emits. Check emit.isDone after any await, so
+/// the old handler stops doing work too.
 EventTransformer<E> restartable<E>() => _oneAtATime(restart: true);
 
 EventTransformer<E> _oneAtATime<E>({required bool restart}) {

@@ -1,8 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rw_ui/rw_ui.dart';
-import 'package:rwizi/features/dashboard/view/home_page.dart';
 
+import '../../kyc/kyc_flow.dart';
+import '../../kyc/view/kyc_step_placeholders.dart';
 import '../../onboarding/widgets/onboarding_header.dart';
 import '../../../utils.dart';
 
@@ -77,15 +78,6 @@ class KycIntroPage extends StatelessWidget {
       ),
     );
   }
-}
-
-void _leave(BuildContext context) {
-  // Interim, until AppGate exists. Then this becomes:
-  // Navigator.of(context, rootNavigator: true).pop(KycOutcome.cancelled);
-  Navigator.of(context).pushAndRemoveUntil(
-    MaterialPageRoute<void>(builder: (_) => const Dashboard()),
-    (_) => false,
-  );
 }
 
 class _StepsCard extends StatelessWidget {
@@ -237,9 +229,16 @@ class _Actions extends StatelessWidget {
       spacing: RwSpace.sm,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FilledButton(onPressed: () {}, child: Text('Start')),
+        FilledButton(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const KycDocTypePage()),
+            );
+          },
+          child: Text('Start'),
+        ),
         TextButton(
-          onPressed: () => _leave(context),
+          onPressed: () => leaveKycFlow(context, KycOutcome.cancelled),
           child: Text('Do this later'),
         ),
       ],

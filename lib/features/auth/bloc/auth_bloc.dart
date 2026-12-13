@@ -1,0 +1,119 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rw_core/rw_core.dart';
+
+import '../../../core/bloc/transformers.dart';
+
+part 'auth_event.dart';
+part 'auth_state.dart';
+
+/// Who is using the app: nobody yet, signed out, or signed in (and whether
+/// the app is locked). AppGate and the lock cover draw from this state.
+class AuthBloc extends Bloc<AuthEvent, AuthState> {
+  AuthBloc({
+    required PinRepository pins,
+    DateTime Function()? now,
+    this.lockAfter = const Duration(seconds: 60),
+  }) : _pins = pins,
+       _now = now ?? DateTime.now,
+       super(const AuthState()) {
+    // One handler for every event, one at a time: an unlock attempt, a lock
+    // and a sign-out can never interleave.
+    on<AuthEvent>(_onEvent, transformer: sequential());
+  }
+
+  final PinRepository _pins;
+
+  /// Injected so tests can move time forward without waiting.
+  final DateTime Function() _now;
+
+  /// How long the app may sit in the background before it locks.
+  final Duration lockAfter;
+
+  StreamSubscription<bool>? _pinSubscription;
+  DateTime? _hiddenAt;
+
+  Future<void> _onEvent(AuthEvent event, Emitter<AuthState> emit) {
+    return switch (event) {
+      AuthStarted() => _onStarted(emit),
+      _PinChanged(:final hasPin) => _onPinChanged(hasPin, emit),
+      AppHidden() => _onHidden(),
+      AppShown() => _onShown(emit),
+      UnlockRequested(:final pin) => _onUnlockRequested(pin, emit),
+      SignOutRequested() => _onSignOutRequested(),
+    };
+  }
+
+  Future<void> _onStarted(Emitter<AuthState> emit) async {
+    // A PIN on this phone means an account exists, so open locked.
+    final hasPin = await _pins.hasPin();
+    emit(
+      hasPin
+          ? const AuthState(status: AuthStatus.signedIn, isLocked: true)
+          : const AuthState(status: AuthStatus.signedOut),
+    );
+
+    // Later changes (a PIN created during onboarding, or deleted on
+    // sign-out) arrive as events. Following the stream with emit.forEach
+    // would keep this handler running for ever, and with the sequential
+    // transformer every later event would wait behind it.
+    await _pinSubscription?.cancel();
+    _pinSubscription = _pins
+        .hasPinChanges()
+        .skip(1) // the first value is the answer just handled
+        .listen((hasPin) => add(_PinChanged(hasPin)));
+  }
+
+  Future<void> _onPinChanged(bool hasPin, Emitter<AuthState> emit) async {
+    // Just created: signed in and unlocked. Deleted: signed out.
+    emit(
+      hasPin
+          ? state.copyWith(status: AuthStatus.signedIn)
+          : const AuthState(status: AuthStatus.signedOut),
+    );
+  }
+
+  Future<void> _onHidden() async {
+    if (state.status == AuthStatus.signedIn && !state.isLocked) {
+      _hiddenAt = _now();
+    }
+  }
+
+  Future<void> _onShown(Emitter<AuthState> emit) async {
+    final hiddenAt = _hiddenAt;
+    _hiddenAt = null;
+    if (hiddenAt == null || state.status != AuthStatus.signedIn) return;
+    if (_now().difference(hiddenAt) >= lockAfter) {
+      emit(state.copyWith(isLocked: true, unlockFailed: false));
+    }
+  }
+
+  Future<void> _onUnlockRequested(String pin, Emitter<AuthState> emit) async {
+    if (!state.isLocked) return;
+    emit(state.copyWith(isChecking: true, unlockFailed: false));
+    final correct = await _pins.checkPin(pin);
+    emit(
+      state.copyWith(
+        isChecking: false,
+        isLocked: !correct,
+        unlockFailed: !correct,
+      ),
+    );
+    // TODO(brief): count wrong PINs. After 5, wait 30 s, doubling each time;
+    // after 10, wipe the PIN and require the OTP again.
+  }
+
+  Future<void> _onSignOutRequested() async {
+    // The PIN stream then reports false, which signs the app out. One
+    // source of truth, so there's no second emit to keep in step.
+    await _pins.deletePin();
+  }
+
+  @override
+  Future<void> close() async {
+    await _pinSubscription?.cancel();
+    return super.close();
+  }
+}

@@ -5,6 +5,6 @@ class Dashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Placeholder();
+    return Container(child: Center(child: Text('Home')));
   }
 }
