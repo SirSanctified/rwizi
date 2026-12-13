@@ -6,6 +6,7 @@ import 'package:rw_ui/rw_ui.dart';
 import '../features/auth/bloc/auth_bloc.dart';
 import '../features/identity/bloc/identity_cubit.dart';
 import '../services/permission_service.dart';
+import '../services/camera_service.dart';
 import 'app_gate.dart';
 import 'auto_lock.dart';
 import 'settings_cubit.dart';
@@ -47,6 +48,9 @@ class RwiziApp extends StatelessWidget {
         ),
         RepositoryProvider<PermissionService>(
           create: (_) => const PermissionHandlerService(),
+        ),
+        RepositoryProvider<CameraService>(
+          create: (_) => const PluginCameraService(),
         ),
       ],
       child: MultiBlocProvider(

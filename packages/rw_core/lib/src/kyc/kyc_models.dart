@@ -2,6 +2,8 @@
 /// just the vocabulary shared by the repository, the vault and the app.
 library;
 
+import '../validators/upload_rules.dart';
+
 /// The documents Rwizi accepts.
 enum DocumentType {
   passport(needsBack: false),
@@ -41,7 +43,30 @@ class KycSubmission {
   });
 
   final DocumentType documentType;
-  final PhotoRef front;
-  final PhotoRef? back;
+  final KycPhoto front;
+  final KycPhoto? back;
   final bool livenessPassed;
+}
+
+/// One stored side of the document: where its encrypted file is, and what
+/// kind of file it was. Photo review needs the kind to tell a PDF (shown as a
+/// document icon) from an image (shown as a thumbnail).
+final class KycPhoto {
+  const KycPhoto(this.ref, this.kind);
+
+  final PhotoRef ref;
+  final UploadKind kind;
+
+  bool get isPdf => kind == UploadKind.pdf;
+
+  @override
+  bool operator ==(Object other) =>
+      other is KycPhoto && other.ref == ref && other.kind == kind;
+
+  @override
+  int get hashCode => Object.hash(ref, kind);
+
+  /// No path: a log line should never say where a photo is kept.
+  @override
+  String toString() => 'KycPhoto(${kind.name})';
 }

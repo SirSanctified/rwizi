@@ -8,9 +8,13 @@ import 'kyc_models.dart';
 
 /// Keeps identity photos encrypted on the phone, and deletes them.
 abstract interface class PhotoVault {
-  /// Encrypts the photo at [plainPath] (from the camera or file picker),
-  /// deletes that unencrypted original, and returns a reference.
-  Future<PhotoRef> storeFile(String plainPath);
+  /// With [deleteOriginal] (the default), the unencrypted file is deleted
+  /// whatever happens: right for the camera's file and file_picker's copy
+  /// on phones. Pass false for the person's own file, as on desktop.
+  Future<PhotoRef> storeFile(String plainPath, {bool deleteOriginal = true});
+
+  /// Bytes already in memory, such as the bundled sample document (Phase 4).
+  Future<PhotoRef> storeBytes(List<int> bytes);
 
   /// Decrypts a stored photo, for the Review thumbnails.
   Future<List<int>> read(PhotoRef ref);
@@ -32,13 +36,16 @@ abstract interface class PhotoVault {
 /// beside the camera's own file (the app's private cache), and that folder is
 /// remembered for the start-up sweep.
 class AesGcmPhotoVault implements PhotoVault {
-  AesGcmPhotoVault(this._store);
+  AesGcmPhotoVault(this._store, {required this.folder});
 
   final SecretStore _store;
+
+  /// Belongs to the vault alone. Tests pass a temporary folder.
+  final Directory folder;
+
   final AesGcm _aes = AesGcm.with256bits();
 
   static const String _keyName = 'kyc.photo_key';
-  static const String _folderName = 'kyc.photo_folder';
   static const String _prefix = 'rwizi_';
   static const String _extension = '.rwenc';
 
@@ -47,32 +54,50 @@ class AesGcmPhotoVault implements PhotoVault {
   /// Cached, so two photos saved at once can't create two different keys.
   Future<SecretKey> _secretKey() => _key ??= _loadOrCreateKey();
 
+  @override
+  Future<PhotoRef> storeFile(
+    String plainPath, {
+    bool deleteOriginal = true,
+  }) async {
+    final plain = File(plainPath);
+    try {
+      return await storeBytes(await plain.readAsBytes());
+    } finally {
+      // Never leave an unencrypted copy behind, even when encrypting failed.
+      if (deleteOriginal && await plain.exists()) await plain.delete();
+    }
+  }
+
+  @override
+  Future<PhotoRef> storeBytes(List<int> bytes) async {
+    final box = await _aes.encrypt(bytes, secretKey: await _secretKey());
+    await folder.create(recursive: true); // does nothing if it exists
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final file = File('${folder.path}/$_prefix$stamp$_extension');
+    await file.writeAsBytes(box.concatenation(), flush: true);
+    return PhotoRef(file.path);
+  }
+
+  @override
+  Future<void> deleteAll() async {
+    if (!await folder.exists()) return;
+    await for (final entity in folder.list()) {
+      final name = entity.uri.pathSegments.last;
+      // Only the vault's own files, in case the folder is ever shared.
+      if (entity is File &&
+          name.startsWith(_prefix) &&
+          name.endsWith(_extension)) {
+        await entity.delete();
+      }
+    }
+  }
+
   Future<SecretKey> _loadOrCreateKey() async {
     final saved = await _store.read(_keyName);
     if (saved != null) return SecretKeyData(base64Decode(saved));
     final key = await _aes.newSecretKey();
     await _store.write(_keyName, base64Encode(await key.extractBytes()));
     return key;
-  }
-
-  @override
-  Future<PhotoRef> storeFile(String plainPath) async {
-    final plain = File(plainPath);
-    try {
-      final box = await _aes.encrypt(
-        await plain.readAsBytes(),
-        secretKey: await _secretKey(), // no nonce given: a random one is made
-      );
-      final folder = plain.parent.path;
-      await _store.write(_folderName, folder);
-      final stamp = DateTime.now().microsecondsSinceEpoch;
-      final path = '$folder/$_prefix$stamp$_extension';
-      await File(path).writeAsBytes(box.concatenation(), flush: true);
-      return PhotoRef(path);
-    } finally {
-      // Whatever happened, never leave the unencrypted original behind.
-      if (await plain.exists()) await plain.delete();
-    }
   }
 
   @override
@@ -91,21 +116,5 @@ class AesGcmPhotoVault implements PhotoVault {
   Future<void> delete(PhotoRef ref) async {
     final file = File(ref.path);
     if (await file.exists()) await file.delete();
-  }
-
-  @override
-  Future<void> deleteAll() async {
-    final folder = await _store.read(_folderName);
-    if (folder == null) return;
-    final directory = Directory(folder);
-    if (!await directory.exists()) return;
-    await for (final entity in directory.list()) {
-      final name = entity.uri.pathSegments.last;
-      if (entity is File &&
-          name.startsWith(_prefix) &&
-          name.endsWith(_extension)) {
-        await entity.delete();
-      }
-    }
   }
 }

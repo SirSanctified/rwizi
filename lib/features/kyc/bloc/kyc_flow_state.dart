@@ -24,8 +24,8 @@ class KycFlowState {
 
   final KycEntry entry;
   final DocumentType? documentType;
-  final PhotoRef? front;
-  final PhotoRef? back;
+  final KycPhoto? front;
+  final KycPhoto? back;
   final LivenessResult liveness;
   final SubmitStatus submit;
   final bool isSavingPhoto;
@@ -45,17 +45,14 @@ class KycFlowState {
       submit != SubmitStatus.submitted;
 
   /// The stored photos, for deleting.
-  List<PhotoRef> get photos => [
-    ?front,
-    ?back,
-  ];
+  List<KycPhoto> get photos => [?front, ?back];
 
   /// Nullable fields take a function, so copyWith can tell "leave it" (no
   /// argument) from "clear it" (`front: () => null`).
   KycFlowState copyWith({
     DocumentType? Function()? documentType,
-    PhotoRef? Function()? front,
-    PhotoRef? Function()? back,
+    KycPhoto? Function()? front,
+    KycPhoto? Function()? back,
     LivenessResult? liveness,
     SubmitStatus? submit,
     bool? isSavingPhoto,

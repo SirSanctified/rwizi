@@ -1,10 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rw_core/rw_core.dart';
+import 'package:rwizi/services/camera_service.dart';
+import 'package:rwizi/services/permission_service.dart';
 
 import 'bloc/kyc_flow_cubit.dart';
 import 'bloc/kyc_flow_state.dart';
 import 'view/kyc_intro_page.dart';
+import 'bloc/camera_permission_cubit.dart';
 
 export 'bloc/kyc_flow_state.dart' show KycEntry;
 
@@ -36,12 +40,25 @@ class _KycFlowState extends State<KycFlow> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => KycFlowCubit(
-        entry: widget.entry,
-        kyc: context.read<KycRepository>(),
-        vault: context.read<PhotoVault>(),
-      ),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) => KycFlowCubit(
+            entry: widget.entry,
+            kyc: context.read<KycRepository>(),
+            vault: context.read<PhotoVault>(),
+            uploadsAreCopies:
+                defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS,
+          ),
+        ),
+        BlocProvider(
+          create: (context) => CameraPermissionCubit(
+            permissions: context.read<PermissionService>(),
+            cameras: context.read<CameraService>(),
+          ),
+        ),
+      ],
       child: NavigatorPopHandler<Object?>(
         // System Back pops a step inside the flow first. On the first step,
         // the app's Navigator pops the whole flow.

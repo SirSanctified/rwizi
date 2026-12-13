@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
-import '../../../services/permission_service.dart';
+import '../bloc/camera_permission_cubit.dart';
 import '../bloc/kyc_flow_cubit.dart';
 import '../bloc/kyc_flow_state.dart';
 import '../kyc_flow.dart';
@@ -68,16 +68,16 @@ class KycDocTypePage extends StatelessWidget {
 
   Future<void> _choose(BuildContext context, DocumentType type) async {
     context.read<KycFlowCubit>().chooseDocument(type);
-    // Skip the permission step when access was already granted: a listener
-    // would never fire for a state the screen opens in.
-    final access = await context.read<PermissionService>().cameraStatus();
+    final access = await context.read<CameraPermissionCubit>().check();
     if (!context.mounted) return;
-    _next(
-      context,
-      access == CameraAccess.granted
-          ? const KycCapturePage(side: PhotoSide.front)
-          : const KycPermissionPage(),
-    );
+    _next(context, switch (access) {
+      CameraPermissionState.granted => const KycCapturePage(
+        side: PhotoSide.front,
+      ),
+      CameraPermissionState.noCamera => const KycNoCameraPage(),
+      CameraPermissionState.notAsked => const KycPermissionPage(),
+      _ => const KycCameraOffPage(),
+    });
   }
 
   @override
@@ -99,27 +99,15 @@ class KycPermissionPage extends StatelessWidget {
   const KycPermissionPage({super.key});
 
   Future<void> _request(BuildContext context) async {
-    final access = await context.read<PermissionService>().requestCamera();
+    final access = await context.read<CameraPermissionCubit>().request();
     if (!context.mounted) return;
-    switch (access) {
-      case CameraAccess.granted:
-        // Replace: going back to a permission prompt makes no sense.
-        _next(
-          context,
-          const KycCapturePage(side: PhotoSide.front),
-          replace: true,
-        );
-      case CameraAccess.permanentlyDenied || CameraAccess.restricted:
-        _next(context, const KycCameraOffPage());
-      case CameraAccess.denied:
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Rwizi needs the camera to photograph your document.',
-            ),
-          ),
-        );
-    }
+    _next(
+      context,
+      access == CameraPermissionState.granted
+          ? const KycCapturePage(side: PhotoSide.front)
+          : const KycCameraOffPage(),
+      replace: true,
+    );
   }
 
   @override
@@ -139,20 +127,78 @@ class KycPermissionPage extends StatelessWidget {
   }
 }
 
-class KycCameraOffPage extends StatelessWidget {
+class KycCameraOffPage extends StatefulWidget {
   const KycCameraOffPage({super.key});
+
+  @override
+  State<KycCameraOffPage> createState() => _KycCameraOffPageState();
+}
+
+class _KycCameraOffPageState extends State<KycCameraOffPage> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back from Settings: check again.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => context.read<CameraPermissionCubit>().check(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final access = context.watch<CameraPermissionCubit>().state;
+    return BlocListener<CameraPermissionCubit, CameraPermissionState>(
+      listenWhen: (_, current) => current == CameraPermissionState.granted,
+      listener: (context, _) => _next(
+        context,
+        const KycCapturePage(side: PhotoSide.front),
+        replace: true,
+      ),
+      child: _StepScaffold(
+        title: 'Camera access is off',
+        children: [
+          if (access == CameraPermissionState.denied)
+            FilledButton(
+              onPressed: () => context.read<CameraPermissionCubit>().request(),
+              child: const Text('Ask again'),
+            )
+          else
+            FilledButton(
+              onPressed: () =>
+                  context.read<CameraPermissionCubit>().openSettings(),
+              child: const Text('Open Settings'),
+            ),
+          TextButton(
+            // Back to Document type, where Upload lives.
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Upload instead'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class KycNoCameraPage extends StatelessWidget {
+  const KycNoCameraPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return _StepScaffold(
-      title: 'Camera access is off',
+      title: 'No camera found',
       children: [
-        const Text(
-          'Turn on camera access for Rwizi in Settings, then come back.',
-        ),
         FilledButton(
-          onPressed: () => context.read<PermissionService>().openSettings(),
-          child: const Text('Open Settings'),
+          onPressed: () =>
+              _next(context, const KycCapturePage(side: PhotoSide.front)),
+          child: const Text('Continue with test photos'),
         ),
       ],
     );
@@ -173,7 +219,7 @@ class KycCapturePage extends StatelessWidget {
       '${DateTime.now().microsecondsSinceEpoch}.jpg',
     );
     await file.writeAsBytes(List<int>.filled(1024, side.index + 1));
-    await cubit.photoCaptured(side, file.path);
+    await cubit.photoTaken(side, file.path);
     if (!context.mounted || cubit.state.photoSaveFailed) return;
 
     final needsBack = cubit.state.documentType?.needsBack ?? false;

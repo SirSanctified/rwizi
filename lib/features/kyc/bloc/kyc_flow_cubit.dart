@@ -14,12 +14,65 @@ import 'kyc_flow_state.dart';
 class KycFlowCubit extends Cubit<KycFlowState> {
   KycFlowCubit({
     required KycEntry entry,
-    required this._kyc,
-    required this._vault,
-  }) : super(KycFlowState(entry: entry));
+    required KycRepository kyc,
+    required PhotoVault vault,
+    required bool uploadsAreCopies,
+  }) : _kyc = kyc,
+       _vault = vault,
+       _uploadsAreCopies = uploadsAreCopies,
+       super(KycFlowState(entry: entry));
 
+  /// True on phones, where file_picker hands back its own copy (safe to
+  /// delete). False on desktop, where it's the person's real file.
+  final bool _uploadsAreCopies;
   final KycRepository _kyc;
   final PhotoVault _vault;
+
+  /// A camera photo: the camera's own JPEG, deleted once encrypted.
+  Future<void> photoTaken(PhotoSide side, String path) =>
+      _save(side, UploadKind.jpeg, () => _vault.storeFile(path));
+
+  /// A file from file_picker, already checked with UploadRules.
+  Future<void> fileUploaded(PhotoSide side, String path, UploadKind kind) =>
+      _save(
+        side,
+        kind,
+        () => _vault.storeFile(path, deleteOriginal: _uploadsAreCopies),
+      );
+
+  Future<void> _save(
+    PhotoSide side,
+    UploadKind kind,
+    Future<PhotoRef> Function() store,
+  ) async {
+    if (state.isSavingPhoto) return; // droppable: a double tap saves once
+    emit(state.copyWith(isSavingPhoto: true, photoSaveFailed: false));
+
+    final PhotoRef ref;
+    try {
+      ref = await store();
+    } on Exception catch (error, stackTrace) {
+      addError(error, stackTrace);
+      if (!isClosed) {
+        emit(state.copyWith(isSavingPhoto: false, photoSaveFailed: true));
+      }
+      return;
+    }
+
+    if (isClosed) {
+      await _vault.delete(ref);
+      return;
+    }
+
+    final photo = KycPhoto(ref, kind);
+    final replaced = side == PhotoSide.front ? state.front : state.back;
+    if (replaced != null) unawaited(_vault.delete(replaced.ref));
+    emit(
+      side == PhotoSide.front
+          ? state.copyWith(front: () => photo, isSavingPhoto: false)
+          : state.copyWith(back: () => photo, isSavingPhoto: false),
+    );
+  }
 
   void chooseDocument(DocumentType type) {
     if (type == state.documentType) return;
@@ -34,43 +87,10 @@ class KycFlowCubit extends Cubit<KycFlowState> {
     );
   }
 
-  /// [plainPath] is the camera's (or file picker's) unencrypted file. The
-  /// vault encrypts it and deletes the original.
-  Future<void> photoCaptured(PhotoSide side, String plainPath) async {
-    if (state.isSavingPhoto) return; // droppable: a double tap saves once
-    emit(state.copyWith(isSavingPhoto: true, photoSaveFailed: false));
-
-    final PhotoRef ref;
-    try {
-      ref = await _vault.storeFile(plainPath);
-    } on Exception catch (error, stackTrace) {
-      addError(error, stackTrace);
-      if (!isClosed) {
-        emit(state.copyWith(isSavingPhoto: false, photoSaveFailed: true));
-      }
-      return;
-    }
-
-    // The flow closed while saving: close() didn't know about this photo,
-    // so delete it here or it would be left behind.
-    if (isClosed) {
-      await _vault.delete(ref);
-      return;
-    }
-
-    final replaced = side == PhotoSide.front ? state.front : state.back;
-    if (replaced != null) unawaited(_vault.delete(replaced));
-    emit(
-      side == PhotoSide.front
-          ? state.copyWith(front: () => ref, isSavingPhoto: false)
-          : state.copyWith(back: () => ref, isSavingPhoto: false),
-    );
-  }
-
   void retake(PhotoSide side) {
-    final ref = side == PhotoSide.front ? state.front : state.back;
-    if (ref == null) return;
-    unawaited(_vault.delete(ref));
+    final photo = side == PhotoSide.front ? state.front : state.back;
+    if (photo == null) return;
+    unawaited(_vault.delete(photo.ref));
     emit(
       side == PhotoSide.front
           ? state.copyWith(front: () => null)
@@ -127,9 +147,9 @@ class KycFlowCubit extends Cubit<KycFlowState> {
     }
   }
 
-  Future<void> _deletePhotos(List<PhotoRef> refs) async {
+  Future<void> _deletePhotos(List<KycPhoto> photos) async {
     try {
-      await Future.wait(refs.map(_vault.delete));
+      await Future.wait(photos.map((photo) => _vault.delete(photo.ref)));
     } on Exception catch (error, stackTrace) {
       addError(error, stackTrace);
     }

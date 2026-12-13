@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -26,7 +27,10 @@ Future<void> main() async {
   // the same options.
   const storage = FlutterSecureStorage();
   const secrets = FlutterSecretStore(storage);
-  final vault = AesGcmPhotoVault(secrets);
+  final vault = AesGcmPhotoVault(
+    secrets,
+    folder: Directory('${Directory.systemTemp.path}/rwizi_kyc'),
+  );
 
   // Photos left by a KYC flow that never finished (the app was killed, the
   // phone restarted). The privacy rule says abandoned photos are deleted.
