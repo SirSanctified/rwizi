@@ -5,7 +5,6 @@ import 'package:rw_ui/rw_ui.dart';
 
 import '../../auth/bloc/auth_bloc.dart';
 import '../../identity/bloc/identity_cubit.dart';
-import '../../kyc/bloc/kyc_flow_state.dart';
 import '../../kyc/kyc_flow.dart';
 
 /// Placeholder Profile with what's needed to test the app's base: the

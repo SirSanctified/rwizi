@@ -13,11 +13,10 @@ part 'auth_state.dart';
 /// the app is locked). AppGate and the lock cover draw from this state.
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({
-    required PinRepository pins,
+    required this._pins,
     DateTime Function()? now,
     this.lockAfter = const Duration(seconds: 60),
-  }) : _pins = pins,
-       _now = now ?? DateTime.now,
+  }) : _now = now ?? DateTime.now,
        super(const AuthState()) {
     // One handler for every event, one at a time: an unlock attempt, a lock
     // and a sign-out can never interleave.
@@ -34,6 +33,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   StreamSubscription<bool>? _pinSubscription;
   DateTime? _hiddenAt;
+  int _wrongPinAttempts = 0;
+  DateTime? _pinRetryNotBefore;
 
   Future<void> _onEvent(AuthEvent event, Emitter<AuthState> emit) {
     return switch (event) {
@@ -49,6 +50,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onStarted(Emitter<AuthState> emit) async {
     // A PIN on this phone means an account exists, so open locked.
     final hasPin = await _pins.hasPin();
+    _wrongPinAttempts = 0;
+    _pinRetryNotBefore = null;
     emit(
       hasPin
           ? const AuthState(status: AuthStatus.signedIn, isLocked: true)
@@ -68,6 +71,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Future<void> _onPinChanged(bool hasPin, Emitter<AuthState> emit) async {
     // Just created: signed in and unlocked. Deleted: signed out.
+    _wrongPinAttempts = 0;
+    _pinRetryNotBefore = null;
     emit(
       hasPin
           ? state.copyWith(status: AuthStatus.signedIn)
@@ -92,20 +97,52 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Future<void> _onUnlockRequested(String pin, Emitter<AuthState> emit) async {
     if (!state.isLocked) return;
+
+    final retryNotBefore = _pinRetryNotBefore;
+    if (retryNotBefore != null) {
+      if (_now().isBefore(retryNotBefore)) {
+        emit(state.copyWith(isChecking: false, unlockFailed: true));
+        return;
+      }
+      _pinRetryNotBefore = null;
+    }
+
     emit(state.copyWith(isChecking: true, unlockFailed: false));
     final correct = await _pins.checkPin(pin);
-    emit(
-      state.copyWith(
-        isChecking: false,
-        isLocked: !correct,
-        unlockFailed: !correct,
-      ),
-    );
-    // TODO(brief): count wrong PINs. After 5, wait 30 s, doubling each time;
-    // after 10, wipe the PIN and require the OTP again.
+
+    if (correct) {
+      _wrongPinAttempts = 0;
+      _pinRetryNotBefore = null;
+      emit(
+        state.copyWith(isChecking: false, isLocked: false, unlockFailed: false),
+      );
+      return;
+    }
+
+    _wrongPinAttempts++;
+
+    if (_wrongPinAttempts >= 10) {
+      _wrongPinAttempts = 0;
+      _pinRetryNotBefore = null;
+      emit(state.copyWith(isChecking: false, unlockFailed: true));
+      // The PIN stream reports false and signs the app out, requiring OTP
+      // before a new PIN can be created.
+      await _pins.deletePin();
+      return;
+    }
+
+    if (_wrongPinAttempts >= 5) {
+      // 5 attempts: 30 s, 6 attempts: 60 s, 7 attempts: 2 min, etc.
+      final waitSeconds = 30 * (1 << (_wrongPinAttempts - 5));
+      _pinRetryNotBefore = _now().add(Duration(seconds: waitSeconds));
+    }
+
+    emit(state.copyWith(isChecking: false, isLocked: true, unlockFailed: true));
   }
 
   Future<void> _onSignOutRequested() async {
+    _wrongPinAttempts = 0;
+    _pinRetryNotBefore = null;
     // The PIN stream then reports false, which signs the app out. One
     // source of truth, so there's no second emit to keep in step.
     await _pins.deletePin();

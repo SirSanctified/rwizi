@@ -46,8 +46,8 @@ class KycFlowState {
 
   /// The stored photos, for deleting.
   List<PhotoRef> get photos => [
-    if (front case final f?) f,
-    if (back case final b?) b,
+    ?front,
+    ?back,
   ];
 
   /// Nullable fields take a function, so copyWith can tell "leave it" (no

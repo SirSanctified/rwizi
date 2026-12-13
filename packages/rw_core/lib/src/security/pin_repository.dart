@@ -26,8 +26,7 @@ abstract interface class PinRepository {
 /// The real repository: hashes with [PinHasher] and keeps the record in a
 /// [SecretStore]. Wrong-PIN lockout comes with the unlock screen.
 class SecurePinRepository implements PinRepository {
-  SecurePinRepository(this._store, {PinHasher hasher = const PinHasher()})
-    : _hasher = hasher;
+  SecurePinRepository(this._store, {this._hasher = const PinHasher()});
 
   final SecretStore _store;
   final PinHasher _hasher;

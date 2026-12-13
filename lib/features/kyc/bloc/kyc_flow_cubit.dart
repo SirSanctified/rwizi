@@ -14,11 +14,9 @@ import 'kyc_flow_state.dart';
 class KycFlowCubit extends Cubit<KycFlowState> {
   KycFlowCubit({
     required KycEntry entry,
-    required KycRepository kyc,
-    required PhotoVault vault,
-  }) : _kyc = kyc,
-       _vault = vault,
-       super(KycFlowState(entry: entry));
+    required this._kyc,
+    required this._vault,
+  }) : super(KycFlowState(entry: entry));
 
   final KycRepository _kyc;
   final PhotoVault _vault;
