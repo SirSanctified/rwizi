@@ -16,6 +16,7 @@ class KycFlowState {
     this.documentType = DocumentType.passport,
     this.front,
     this.back,
+    this.reference,
     this.liveness = LivenessResult.notStarted,
     this.livenessPhotos = const {},
     this.submit = SubmitStatus.idle,
@@ -34,6 +35,9 @@ class KycFlowState {
 
   /// One photo per liveness check. Unmodifiable.
   final Map<LivenessCheck, KycPhoto> livenessPhotos;
+
+  /// Set once a submit is accepted, for the success page.
+  final String? reference;
 
   /// The side the screen asks for next; null once every photo is in.
   /// After a Retake, it's the side that was cleared.
@@ -70,6 +74,7 @@ class KycFlowState {
     DocumentType? documentType,
     KycPhoto? Function()? front,
     KycPhoto? Function()? back,
+    String? Function()? reference,
     LivenessResult? liveness,
     Map<LivenessCheck, KycPhoto>? livenessPhotos,
     SubmitStatus? submit,
@@ -81,6 +86,7 @@ class KycFlowState {
       documentType: documentType ?? this.documentType,
       front: front != null ? front() : this.front,
       back: back != null ? back() : this.back,
+      reference: reference != null ? reference() : this.reference,
       liveness: liveness ?? this.liveness,
       livenessPhotos: livenessPhotos ?? this.livenessPhotos,
       submit: submit ?? this.submit,
@@ -97,6 +103,7 @@ class KycFlowState {
       other.front == front &&
       other.back == back &&
       other.liveness == liveness &&
+      other.reference == reference &&
       other.submit == submit &&
       other.isSavingPhoto == isSavingPhoto &&
       other.photoSaveFailed == photoSaveFailed &&
@@ -111,6 +118,7 @@ class KycFlowState {
     liveness,
     submit,
     isSavingPhoto,
+    reference,
     photoSaveFailed,
     Object.hashAllUnordered(livenessPhotos.values),
   );

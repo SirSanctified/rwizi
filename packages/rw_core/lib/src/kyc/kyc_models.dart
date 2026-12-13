@@ -31,10 +31,6 @@ enum IdentityStatus { notStarted, inReview, verified, rejected }
 
 enum LivenessResult { notStarted, passed, failed }
 
-/// What submitting can lead to. Values, not exceptions: each is a normal
-/// outcome the screens must handle.
-enum SubmitResult { submitted, rejected, offline }
-
 /// A pointer to one encrypted photo kept by a PhotoVault.
 ///
 /// An extension type: a plain String at runtime, but the compiler won't let
@@ -85,4 +81,24 @@ final class KycPhoto {
   /// No path: a log line should never say where a photo is kept.
   @override
   String toString() => 'KycPhoto(${kind.name})';
+}
+
+/// What a submit can come back with. Anything unexpected is an exception.
+sealed class SubmitResult {
+  const SubmitResult();
+}
+
+final class SubmitAccepted extends SubmitResult {
+  const SubmitAccepted(this.reference);
+
+  /// Shown on the success page so the person can quote it to support.
+  final String reference;
+}
+
+final class SubmitRejected extends SubmitResult {
+  const SubmitRejected();
+}
+
+final class SubmitOffline extends SubmitResult {
+  const SubmitOffline();
 }

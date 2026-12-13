@@ -191,17 +191,18 @@ class KycFlowCubit extends Cubit<KycFlowState> {
 
     // Privacy rule: photos are deleted once submitted, even if the person
     // has already left the screen.
-    if (result == SubmitResult.submitted) await _deletePhotos(photos);
+    if (result is SubmitAccepted) await _deletePhotos(photos);
     if (isClosed) return;
 
     emit(switch (result) {
-      SubmitResult.submitted => state.copyWith(
+      SubmitAccepted(:final reference) => state.copyWith(
         submit: SubmitStatus.submitted,
+        reference: () => reference,
         front: () => null,
         back: () => null,
       ),
-      SubmitResult.rejected => state.copyWith(submit: SubmitStatus.rejected),
-      SubmitResult.offline => state.copyWith(submit: SubmitStatus.offline),
+      SubmitRejected() => state.copyWith(submit: SubmitStatus.rejected),
+      SubmitOffline() => state.copyWith(submit: SubmitStatus.offline),
     });
   }
 

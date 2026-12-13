@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rw_core/rw_core.dart';
@@ -47,6 +48,10 @@ enum _Problem { unreadable, tooSmall, tooDark, tooBright }
 
 class _KycPhotoReviewPageState extends State<KycPhotoReviewPage> {
   late final PhotoVault _vault;
+
+  /// Set in debug builds when the mock is in use, for the submit-failure
+  /// control. Null in release builds and with a real repository.
+  MockKycRepository? _mock;
   final Map<PhotoRef, _Inspected> _inspected = {};
 
   /// Every image made here, thumbnails and full size, so dispose() can
@@ -58,6 +63,10 @@ class _KycPhotoReviewPageState extends State<KycPhotoReviewPage> {
   void initState() {
     super.initState();
     _vault = context.read<PhotoVault>();
+    if (context.read<KycRepository>() case final MockKycRepository mock
+        when kDebugMode) {
+      _mock = mock;
+    }
     // The photos can't change while this screen is open: Retake and Redo
     // check both leave it. So one load is enough.
     final flow = context.read<KycFlowCubit>().state;
@@ -193,6 +202,7 @@ class _KycPhotoReviewPageState extends State<KycPhotoReviewPage> {
         MaterialPageRoute<void>(
           builder: (context) => ResultScreen(
             kind: kind,
+            reference: state.reference,
             onAction: (_) => leaveKycFlow(context, KycOutcome.submitted),
           ),
         ),
@@ -374,14 +384,14 @@ class _KycPhotoReviewPageState extends State<KycPhotoReviewPage> {
                             canSubmit &&
                                 !submitting &&
                                 what != _Problem.unreadable
-                            ? context.read<KycFlowCubit>().submit
+                            ? () => context.read<KycFlowCubit>().submit()
                             : null,
                         child: const Text('Submit anyway'),
                       ),
                     ] else
                       FilledButton(
                         onPressed: canSubmit && !submitting
-                            ? context.read<KycFlowCubit>().submit
+                            ? () => context.read<KycFlowCubit>().submit()
                             : null,
                         child: submitting
                             ? const SizedBox.square(
@@ -391,6 +401,21 @@ class _KycPhotoReviewPageState extends State<KycPhotoReviewPage> {
                                 ),
                               )
                             : const Text('Submit for review'),
+                      ),
+                    if (_mock case final mock?)
+                      _DebugSubmitFailure(
+                        onPicked: (failure) {
+                          mock.failNextSubmit(failure);
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'The next submit will fail: ${_debugLabel(failure)}.',
+                                ),
+                              ),
+                            );
+                        },
                       ),
                   ],
                 ),
@@ -454,6 +479,49 @@ class _KycPhotoReviewPageState extends State<KycPhotoReviewPage> {
 }
 
 typedef _CheckLine = ({String label, bool ok});
+
+String _debugLabel(MockSubmitFailure failure) => switch (failure) {
+  MockSubmitFailure.offline => 'offline',
+  MockSubmitFailure.rejected => 'rejected',
+  MockSubmitFailure.error => 'server error',
+};
+
+/// Debug builds only, like Liveness's "let this check time out": makes the
+/// next submit fail, so each failure result page can be seen. Try again on
+/// the result page then succeeds.
+class _DebugSubmitFailure extends StatelessWidget {
+  const _DebugSubmitFailure({required this.onPicked});
+
+  final ValueChanged<MockSubmitFailure> onPicked;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = RwTokens.of(context);
+    return PopupMenuButton<MockSubmitFailure>(
+      tooltip: 'Debug: make the next submit fail',
+      onSelected: onPicked,
+      itemBuilder: (context) => [
+        for (final failure in MockSubmitFailure.values)
+          PopupMenuItem(
+            value: failure,
+            child: Text('Fail: ${_debugLabel(failure)}'),
+          ),
+      ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Center(
+          child: Text(
+            'Debug: make the next submit fail',
+            style: RwType.label.copyWith(
+              color: tokens.inkMuted,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _Header extends StatelessWidget {
   const _Header();

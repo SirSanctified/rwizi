@@ -26,8 +26,8 @@ enum ResultKind {
     illustration: Illustration.kycInReview,
     title: 'We’re checking your details',
     message:
-        'This usually takes under an hour. We’ll let you know as soon as '
-        'you’re verified.',
+        'It usually takes under an hour, and we’ll let you know. Your photos '
+        'are already deleted from this phone.',
     primary: ResultAction.done,
   ),
   kycOffline(
