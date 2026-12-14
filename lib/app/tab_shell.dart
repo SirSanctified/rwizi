@@ -29,7 +29,7 @@ class _TabShellState extends State<TabShell> {
 
   static final List<_Tab> _tabs = <_Tab>[
     _Tab('Home', Icons.home_outlined, Icons.home, HomePage()),
-    _Tab('Send', Icons.send_outlined, Icons.send, SendPage()),
+    _Tab('Send', Icons.north_east_rounded, Icons.north_east_sharp, SendPage()),
     const _Tab(
       'Activity',
       Icons.receipt_long_outlined,
