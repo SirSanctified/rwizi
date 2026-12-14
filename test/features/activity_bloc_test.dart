@@ -34,6 +34,9 @@ class _CountingRepository implements TransactionRepository {
   }
 
   @override
+  Stream<void> get changes => _inner.changes;
+
+  @override
   Future<Transaction> getTransaction(String id) => _inner.getTransaction(id);
 }
 

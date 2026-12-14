@@ -48,7 +48,6 @@ final class TransactionRow {
 
     switch (transaction) {
       case Transfer(:final recipient, :final totalPence):
-        final school = recipient.kind == RecipientKind.school;
         return TransactionRow(
           id: transaction.id,
           title: recipient.displayName,
@@ -59,15 +58,9 @@ final class TransactionRow {
           ].join(' · '),
           amount: Formats.gbp(-totalPence),
           status: transaction.status,
-          avatar: school ? RowAvatar.school : RowAvatar.initials,
+          avatar: recipient.avatarKind,
           initials: recipient.initials,
-          palette: school
-              ? RowPalette.blue
-              : switch (recipient.payoutMethod) {
-                  PayoutMethod.mobileWallet => RowPalette.apricot,
-                  PayoutMethod.bank => RowPalette.teal,
-                  PayoutMethod.cashPickup => RowPalette.sand,
-                },
+          palette: recipient.palette,
           // "Mum, sent 151 pounds 99, completed, today"
           semanticsLabel: [
             recipient.nickname ?? recipient.name,
@@ -158,6 +151,21 @@ final class TransactionRow {
     isCredit,
     semanticsLabel,
   );
+}
+
+/// How a recipient looks in a circle. Shared by the transaction rows and
+/// the Send screens, so each person keeps one colour everywhere.
+extension RecipientLook on Recipient {
+  RowAvatar get avatarKind =>
+      kind == RecipientKind.school ? RowAvatar.school : RowAvatar.initials;
+
+  RowPalette get palette => kind == RecipientKind.school
+      ? RowPalette.blue
+      : switch (payoutMethod) {
+          PayoutMethod.mobileWallet => RowPalette.apricot,
+          PayoutMethod.bank => RowPalette.teal,
+          PayoutMethod.cashPickup => RowPalette.sand,
+        };
 }
 
 extension TransactionStatusLabel on TransactionStatus {
