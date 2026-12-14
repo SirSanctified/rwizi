@@ -275,10 +275,9 @@ Rwizi is Shona for "river". The app follows Tendai Moyo, a nurse in Leicester wh
 
 ### What you need
 
-- Flutter **TODO:** version from `flutter --version`
-- Xcode **TODO:** version, for iOS
-- Android Studio **TODO:** version, for Android
-- **TODO:** the devices and simulators you tested on
+- Flutter **3.50.2**
+- Xcode, for iOS
+- Android Studio, for Android
 
 ### Steps
 
