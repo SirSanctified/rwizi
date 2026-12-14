@@ -9,6 +9,7 @@ import '../../../app/settings_cubit.dart';
 import '../../../core/navigation/app_tabs.dart';
 import '../../../core/ui/status_pill.dart';
 import '../../activity/activity.dart';
+import '../../card/view/card_page.dart';
 import '../../identity/bloc/identity_cubit.dart';
 import '../../kyc/kyc_flow.dart';
 import '../bloc/dashboard_cubit.dart';
@@ -375,7 +376,10 @@ class _RateChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(RwRadius.pill),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: RwSpace.sm, vertical: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: RwSpace.sm,
+          vertical: 6,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -418,7 +422,14 @@ class _RiverLinesPainter extends CustomPainter {
     final h = size.height;
     Path river(double y) => Path()
       ..moveTo(0, h * y)
-      ..cubicTo(w * 0.3, h * (y - 0.28), w * 0.6, h * (y + 0.22), w, h * (y - 0.12));
+      ..cubicTo(
+        w * 0.3,
+        h * (y - 0.28),
+        w * 0.6,
+        h * (y + 0.22),
+        w,
+        h * (y - 0.12),
+      );
 
     final paint = Paint()
       ..style = PaintingStyle.stroke
@@ -452,31 +463,7 @@ class _RiverLinesPainter extends CustomPainter {
 class _QuickActions extends StatelessWidget {
   const _QuickActions();
 
-  void _send(BuildContext context) {
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    switch (context.read<IdentityCubit>().state) {
-      case IdentityStatus.notStarted || IdentityStatus.rejected:
-        messenger.showSnackBar(
-          SnackBar(
-            content: const Text('Verify your identity before sending money.'),
-            action: SnackBarAction(
-              label: 'Verify',
-              onPressed: () => _startVerification(context),
-            ),
-          ),
-        );
-      case IdentityStatus.inReview:
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text(
-              'We’re still checking your identity. You can send once it’s verified.',
-            ),
-          ),
-        );
-      case IdentityStatus.verified:
-        _notBuiltYet(context, 'Send money');
-    }
-  }
+  void _send(BuildContext context) => AppTabs.go(context, AppTab.send);
 
   @override
   Widget build(BuildContext context) {
@@ -669,8 +656,11 @@ class _CardTile extends StatelessWidget {
     // The card's phone-wallet status arrives with flow B (CardCubit). Until
     // then the card isn't in any wallet, which is what this shows.
     return _Tile(
-      onTap: () => AppTabs.go(context, AppTab.card),
-      semanticsLabel: 'Rwizi debit card ending $last4. Not in your phone wallet',
+      onTap: () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => const CardPage())),
+      semanticsLabel:
+          'Rwizi debit card ending $last4. Not in your phone wallet',
       leading: Container(
         width: 36,
         height: 24,
@@ -731,10 +721,7 @@ class _Tile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: RwSpace.xs),
-          Text(
-            title,
-            style: RwType.body.copyWith(fontWeight: FontWeight.w800),
-          ),
+          Text(title, style: RwType.body.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(
             detail,
@@ -821,9 +808,9 @@ class _RecentActivity extends StatelessWidget {
                           horizontal: 14,
                           vertical: 11,
                         ),
-                        onTap: () => Navigator.of(
-                          context,
-                        ).push(TransactionDetailPage.route(rows[i].id)),
+                        onTap: () =>
+                            Navigator.of(context)
+                                .push(TransactionDetailPage.route(rows[i].id)),
                       ),
                     ],
                   ],

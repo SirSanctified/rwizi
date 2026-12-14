@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rw_ui/rw_ui.dart';
 
 import '../../features/activity/view/activity_page.dart';
-import '../../features/card/view/card_page.dart';
 import '../../core/navigation/app_tabs.dart';
+import '../../features/send/send.dart';
 import '../../features/dashboard/view/home_page.dart';
 import '../../features/profile/view/profile_page.dart';
 
@@ -29,17 +29,12 @@ class _TabShellState extends State<TabShell> {
 
   static final List<_Tab> _tabs = <_Tab>[
     _Tab('Home', Icons.home_outlined, Icons.home, HomePage()),
+    _Tab('Send', Icons.send_outlined, Icons.send, SendPage()),
     const _Tab(
       'Activity',
       Icons.receipt_long_outlined,
       Icons.receipt_long,
       ActivityPage(),
-    ),
-    const _Tab(
-      'Card',
-      Icons.credit_card_outlined,
-      Icons.credit_card,
-      CardPage(),
     ),
     const _Tab('Profile', Icons.person_outline, Icons.person, ProfilePage()),
   ];

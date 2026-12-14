@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// The tabs, in the order the bar shows them.
-enum AppTab { home, activity, card, profile }
+enum AppTab { home, send, activity, profile }
 
 /// Lets a screen inside a tab switch tabs, such as Home's "See all", without
 /// importing the shell: features depend on core, never on app/.
