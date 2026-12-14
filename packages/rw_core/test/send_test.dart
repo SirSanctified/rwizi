@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:rw_core/rw_core.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('parsePence', () {
@@ -158,26 +158,28 @@ void main() {
       quote: await transfers.quote(),
     );
 
-    test('a transfer comes back processing, and updates balance and list',
-        () async {
-      var changes = 0;
-      final listening = transactions.changes.listen((_) => changes++);
-      addTearDown(listening.cancel);
+    test(
+      'a transfer comes back processing, and updates balance and list',
+      () async {
+        var changes = 0;
+        final listening = transactions.changes.listen((_) => changes++);
+        addTearDown(listening.cancel);
 
-      final result = await transfers.send(await request('Rudo Moyo', 15000));
+        final result = await transfers.send(await request('Rudo Moyo', 15000));
 
-      final transfer = (result as TransferSent).transfer;
-      expect(transfer.status, TransactionStatus.processing);
-      expect(transfer.totalPence, 15199);
-      expect(transfer.receiveCents, 19026);
-      expect(transfer.expectedBy, now.add(const Duration(minutes: 10)));
+        final transfer = (result as TransferSent).transfer;
+        expect(transfer.status, TransactionStatus.processing);
+        expect(transfer.totalPence, 15199);
+        expect(transfer.receiveCents, 19026);
+        expect(transfer.expectedBy, now.add(const Duration(minutes: 10)));
 
-      expect((await wallets.getWallet()).balancePence, 124850 - 15199);
-      final newest = (await transactions.getTransactions(limit: 1)).single;
-      expect(newest.id, transfer.id);
-      await Future<void>.delayed(Duration.zero); // let the stream deliver
-      expect(changes, 1);
-    });
+        expect((await wallets.getWallet()).balancePence, 124850 - 15199);
+        final newest = (await transactions.getTransactions(limit: 1)).single;
+        expect(newest.id, transfer.id);
+        await Future<void>.delayed(Duration.zero); // let the stream deliver
+        expect(changes, 1);
+      },
+    );
 
     test('the same reference twice is one transfer', () async {
       final first = await transfers.send(await request('Rudo Moyo', 15000));

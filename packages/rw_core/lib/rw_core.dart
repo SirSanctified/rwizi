@@ -22,3 +22,6 @@ export 'src/common/offline_exception.dart';
 export 'src/format/formats.dart';
 export 'src/wallet/wallet.dart';
 export 'src/wallet/wallet_repository.dart';
+export 'src/send/recipient_repository.dart';
+export 'src/send/send_models.dart';
+export 'src/send/transfer_repository.dart';
