@@ -4,6 +4,7 @@ import 'package:rw_ui/rw_ui.dart';
 
 import '../../features/activity/view/activity_page.dart';
 import '../../features/card/view/card_page.dart';
+import '../../core/navigation/app_tabs.dart';
 import '../../features/dashboard/view/home_page.dart';
 import '../../features/profile/view/profile_page.dart';
 
@@ -23,14 +24,19 @@ class TabShell extends StatefulWidget {
 
 class _TabShellState extends State<TabShell> {
   static final List<_Tab> _tabs = <_Tab>[
-    _Tab('Home', Icons.home_outlined, Icons.home, Dashboard()),
+    _Tab('Home', Icons.home_outlined, Icons.home, HomePage()),
     const _Tab(
       'Activity',
       Icons.receipt_long_outlined,
       Icons.receipt_long,
       ActivityPage(),
     ),
-    const _Tab('Card', Icons.credit_card_outlined, Icons.credit_card, CardPage()),
+    const _Tab(
+      'Card',
+      Icons.credit_card_outlined,
+      Icons.credit_card,
+      CardPage(),
+    ),
     const _Tab('Profile', Icons.person_outline, Icons.person, ProfilePage()),
   ];
 
@@ -73,20 +79,23 @@ class _TabShellState extends State<TabShell> {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = IndexedStack(
-      index: _index,
-      children: [
-        for (var i = 0; i < _tabs.length; i++)
-          if (_visited.contains(i))
-            Navigator(
-              key: _navigatorKeys[i],
-              onGenerateInitialRoutes: (navigator, initialRoute) => [
-                MaterialPageRoute<void>(builder: (_) => _tabs[i].root),
-              ],
-            )
-          else
-            const SizedBox.shrink(),
-      ],
+    final tabs = AppTabs(
+      select: (tab) => _select(tab.index),
+      child: IndexedStack(
+        index: _index,
+        children: [
+          for (var i = 0; i < _tabs.length; i++)
+            if (_visited.contains(i))
+              Navigator(
+                key: _navigatorKeys[i],
+                onGenerateInitialRoutes: (navigator, initialRoute) => [
+                  MaterialPageRoute<void>(builder: (_) => _tabs[i].root),
+                ],
+              )
+            else
+              const SizedBox.shrink(),
+        ],
+      ),
     );
 
     final size = RwWindowSize.of(context);

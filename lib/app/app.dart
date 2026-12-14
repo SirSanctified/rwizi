@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show rootBundle;
+
 import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
@@ -56,6 +58,20 @@ class RwiziApp extends StatelessWidget {
 
         RepositoryProvider<FilePickService>(
           create: (_) => const PluginFilePickService(),
+        ),
+        RepositoryProvider<WalletRepository>(
+          create: (_) => MockWalletRepository(
+            () =>
+                rootBundle.loadString('assets/mock/wallet.json', cache: false),
+          ),
+        ),
+        RepositoryProvider<TransactionRepository>(
+          create: (_) => MockTransactionRepository(
+            () => rootBundle.loadString(
+              'assets/mock/transactions.json',
+              cache: false,
+            ),
+          ),
         ),
       ],
       child: MultiBlocProvider(
