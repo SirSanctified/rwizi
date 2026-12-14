@@ -23,11 +23,26 @@ class MockWalletRepository implements WalletRepository {
   /// The debug menu switches this on to rehearse the error states.
   bool simulateOffline = false;
 
+  /// Spent since the app started, taken off the seeded balance.
+  int _spentPence = 0;
+
+  /// Takes [pence] off the balance, as the server would after a transfer.
+  /// Only the mock needs this: a real balance comes from the server.
+  void recordSpend(int pence) => _spentPence += pence;
+
   @override
   Future<Wallet> getWallet() async {
     await Future<void>.delayed(latency);
     if (simulateOffline) throw const OfflineException();
     final json = jsonDecode(await _loadJson()) as Map<String, Object?>;
-    return WalletDto.fromJson(json).toDomain();
+    final seeded = WalletDto.fromJson(json).toDomain();
+    return Wallet(
+      holderFirstName: seeded.holderFirstName,
+      holderLastName: seeded.holderLastName,
+      balancePence: seeded.balancePence - _spentPence,
+      rate: seeded.rate,
+      feePence: seeded.feePence,
+      cardLast4: seeded.cardLast4,
+    );
   }
 }

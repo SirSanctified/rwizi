@@ -28,6 +28,10 @@ abstract interface class TransactionRepository {
 
   /// Throws [TransactionNotFound] for an id that doesn't exist.
   Future<Transaction> getTransaction(String id);
+
+  /// Fires after the list changes, such as when a transfer is sent. Screens
+  /// that show transactions reload when it fires.
+  Stream<void> get changes;
 }
 
 final class TransactionNotFound implements Exception {
@@ -63,6 +67,21 @@ class MockTransactionRepository implements TransactionRepository {
   bool simulateOffline = false;
 
   Future<List<Transaction>>? _cache;
+
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  /// Puts a new transaction at the top, as the server would after a
+  /// transfer. Only the mock needs this: a real list comes from the server.
+  Future<void> record(Transaction transaction) async {
+    final all = await _all();
+    _cache = Future.value(
+      List<Transaction>.unmodifiable([transaction, ...all]),
+    );
+    _changes.add(null);
+  }
 
   @override
   Future<List<Transaction>> getTransactions({
