@@ -28,11 +28,20 @@ final class TransactionRow {
   });
 
   /// [now] is the local time the rows are built at, for "Today" and
-  /// "Yesterday".
-  factory TransactionRow.from(Transaction transaction, {required DateTime now}) {
+  /// "Yesterday". [showDay] is false under a day header, where the subtitle
+  /// only needs the time: "Mobile wallet · 09:12".
+  factory TransactionRow.from(
+    Transaction transaction, {
+    required DateTime now,
+    bool showDay = true,
+  }) {
     final local = transaction.createdAt.toLocal();
     final day = Formats.day(local, now: now);
-    final when = day == 'Today' ? 'Today, ${Formats.time(local)}' : day;
+    final when = !showDay
+        ? Formats.time(local)
+        : day == 'Today'
+        ? 'Today, ${Formats.time(local)}'
+        : day;
     final spokenDay = Formats.day(local, now: now, long: true);
     final failed = transaction.status == TransactionStatus.failed;
     final status = transaction.status.label.toLowerCase();

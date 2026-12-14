@@ -11,9 +11,17 @@ import '../../transaction_row.dart';
 /// Screen readers hear the row as one sentence ([TransactionRow.semanticsLabel])
 /// instead of six separate pieces.
 class TransactionTile extends StatelessWidget {
-  const TransactionTile({required this.row, this.onTap, super.key});
+  const TransactionTile({
+    required this.row,
+    this.onTap,
+    this.padding = const EdgeInsets.symmetric(vertical: 10),
+    super.key,
+  });
 
   final TransactionRow row;
+
+  /// Inside the tap area, so on a card the ripple reaches the edges.
+  final EdgeInsetsGeometry padding;
 
   /// Opens the transfer details. Null makes the row plain text.
   final VoidCallback? onTap;
@@ -28,7 +36,7 @@ class TransactionTile extends StatelessWidget {
         : tokens.ink;
 
     final content = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: padding,
       child: Row(
         children: [
           _Avatar(row: row),

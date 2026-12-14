@@ -30,6 +30,9 @@ abstract final class Formats {
     return rest == 0 ? pounds : '$pounds $rest';
   }
 
+  /// "December" for 12.
+  static String month(int month) => _longMonths[month - 1];
+
   /// "09:12", 24-hour, in the time zone of [time].
   static String time(DateTime time) =>
       '${_two(time.hour)}:${_two(time.minute)}';

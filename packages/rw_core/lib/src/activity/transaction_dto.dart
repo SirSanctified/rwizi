@@ -250,7 +250,10 @@ class FailureDto {
   const FailureDto({required this.code, required this.message});
 
   factory FailureDto.fromJson(Map<String, Object?> json) {
-    if (json case {'code': final String code, 'message': final String message}) {
+    if (json case {
+      'code': final String code,
+      'message': final String message,
+    }) {
       return FailureDto(code: code, message: message);
     }
     throw const FormatException('FailureDto: unexpected shape');
@@ -263,7 +266,7 @@ class FailureDto {
   final String message;
 }
 
-/// jsonDecode gives a List<dynamic>, so the elements are checked one by one.
+/// jsonDecode gives a `List<dynamic>`, so the elements are checked one by one.
 List<T> _listOf<T>(
   List<Object?> items,
   T Function(Map<String, Object?> json) fromJson,
