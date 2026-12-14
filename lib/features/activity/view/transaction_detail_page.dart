@@ -14,7 +14,7 @@ import '../transaction_row.dart';
 import 'widgets/transaction_tile.dart';
 
 // One set of widgets, two frames. Phones and narrow tablets push
-// TransactionDetailPage; from 840 dp, Activity shows TransactionDetailPane
+// TransactionDetailPage; from 800 dp, Activity shows TransactionDetailPane
 // beside the list. Both put the same _DetailBody inside; `wide` only changes
 // the header, the spacing and the card colours.
 
@@ -620,10 +620,7 @@ class _StepDot extends StatelessWidget {
       TimelineStepState.failed => Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          color: tokens.failed,
-          shape: BoxShape.circle,
-        ),
+        decoration: BoxDecoration(color: tokens.failed, shape: BoxShape.circle),
         child: Icon(Icons.close_rounded, size: 15, color: tokens.onFailed),
       ),
     };

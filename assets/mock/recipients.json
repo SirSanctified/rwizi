@@ -1,0 +1,57 @@
+{
+  "recipients": [
+    {
+      "id": "rcp_rudo_moyo",
+      "name": "Rudo Moyo",
+      "nickname": "Mum",
+      "kind": "person",
+      "payoutMethod": "mobileWallet",
+      "accountLast4": "0912"
+    },
+    {
+      "id": "rcp_riverside_college",
+      "name": "Riverside College",
+      "kind": "school",
+      "payoutMethod": "bank",
+      "institution": "Highveld Bank",
+      "accountLast4": "5508"
+    },
+    {
+      "id": "rcp_tafadzwa_moyo",
+      "name": "Tafadzwa Moyo",
+      "kind": "person",
+      "payoutMethod": "bank",
+      "institution": "Highveld Bank",
+      "accountLast4": "2231"
+    },
+    {
+      "id": "rcp_nyasha_chikore",
+      "name": "Nyasha Chikore",
+      "kind": "person",
+      "payoutMethod": "cashPickup",
+      "city": "Harare"
+    },
+    {
+      "id": "rcp_tatenda_ncube",
+      "name": "Tatenda Ncube",
+      "kind": "person",
+      "payoutMethod": "mobileWallet",
+      "accountLast4": "7781"
+    },
+    {
+      "id": "rcp_takunda_chari",
+      "name": "Takunda Chari",
+      "kind": "person",
+      "payoutMethod": "cashPickup",
+      "city": "Mutare"
+    },
+    {
+      "id": "rcp_test_reject",
+      "name": "Test Reject",
+      "kind": "person",
+      "payoutMethod": "bank",
+      "institution": "Highveld Bank",
+      "accountLast4": "0000"
+    }
+  ]
+}

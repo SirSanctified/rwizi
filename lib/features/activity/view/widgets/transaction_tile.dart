@@ -102,7 +102,10 @@ class TransactionTile extends StatelessWidget {
       label: row.semanticsLabel,
       child: onTap == null
           ? ExcludeSemantics(child: content)
-          : InkWell(onTap: onTap, child: ExcludeSemantics(child: content)),
+          : InkWell(
+              onTap: onTap,
+              child: ExcludeSemantics(child: content),
+            ),
     );
   }
 }
