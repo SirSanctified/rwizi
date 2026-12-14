@@ -25,6 +25,7 @@ class RwResultPage extends StatefulWidget {
     required this.primary,
     this.secondary,
     this.reference,
+    this.details,
     super.key,
   });
 
@@ -35,6 +36,9 @@ class RwResultPage extends StatefulWidget {
   final RwResultButton primary;
   final RwResultButton? secondary;
   final String? reference;
+
+  /// Extra content under the message, like a transfer's details card.
+  final Widget? details;
 
   @override
   State<RwResultPage> createState() => _RwResultPageState();
@@ -83,6 +87,10 @@ class _RwResultPageState extends State<RwResultPage> {
                         textAlign: TextAlign.center,
                         style: RwType.body.copyWith(color: tokens.inkMuted),
                       ),
+                      if (widget.details case final details?) ...[
+                        const SizedBox(height: RwSpace.lg),
+                        details,
+                      ],
                       if (reference != null) ...[
                         const SizedBox(height: RwSpace.md),
                         DecoratedBox(

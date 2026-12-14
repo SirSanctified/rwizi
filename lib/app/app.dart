@@ -73,6 +73,17 @@ class RwiziApp extends StatelessWidget {
             ),
           ),
         ),
+        RepositoryProvider<RecipientRepository>(
+          create: (_) => MockRecipientRepository(
+            () => rootBundle.loadString('assets/mock/recipients.json'),
+          ),
+        ),
+        RepositoryProvider<TransferRepository>(
+          create: (context) => MockTransferRepository(
+            wallets: context.read<WalletRepository>(),
+            transactions: context.read<TransactionRepository>(),
+          ),
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
