@@ -11,7 +11,7 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark/logo.png">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark_logo.png">
     <img src="assets/images/logo.png" alt="Rwizi" width="216">
   </picture>
 </p>
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/[GITHUB_USER]/[REPO]/actions/workflows/ci.yml"><img src="https://github.com/[GITHUB_USER]/[REPO]/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/SirSanctified/rwizi/actions/workflows/ci.yml"><img src="https://github.com/SirSanctified/rwizi/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 </p>
 
 > [!NOTE]
@@ -251,25 +251,25 @@ Rwizi is Shona for "river". The app follows Tendai Moyo, a nurse in Leicester wh
 
 ## Features
 
-| Area | What Rwizi does |
-| --- | --- |
-| Dashboard | Balance with a hide toggle that's remembered, identity status (not started, in review, verified), the card and its wallet status, quick actions and recent activity. Data comes from mock repositories through DTOs, with skeletons while loading, an error state with Try again, and pull to refresh. |
-| Navigation | Four tabs (Home, Send, Activity, Profile), each with its own stack. Sending, the identity check, result pages and the lock screen open full-screen on top. |
-| Adaptive layouts | Bottom bar under 600 dp, navigation rail from 600 dp, two panes from 840 dp. Works on phones from 360 dp wide. |
-| One-time codes | Six boxes, SMS autofill, paste, a 60-second resend timer, and wrong-code and locked states. |
-| Identity check (flow A) | Document type, a camera permission asked only when needed, capture inside a framing guide or upload (JPG, PNG or PDF up to 5 MB), retake, and a liveness check with five prompts in random order. |
-| Card and phone wallet (flow B) | Card screen with its wallet status and an Add to phone wallet button. Adding is simulated, with added and failed results. |
-| Autocomplete | Recipient search on the Send tab, and bank and school search when adding a recipient. |
-| Result pages | Transfer sent, transfer failed, identity in review, liveness failed, card added and card not added, all from one `ResultPage`. |
-| Transaction history | 1,000 seeded transfers grouped by day, with filters, search and a detail page with a status timeline. |
-| PIN and photo security | Salted PBKDF2 PIN hash and AES-GCM encrypted photos, with the keys in secure storage. |
-| State management | flutter_bloc: Cubits for most features, Blocs where events need debouncing or dropping. |
-| Persistence | Theme choice, hide balance, settings, the PIN record and keys in secure storage. Photos stay encrypted until they're submitted. |
-| Platform detection | Face ID or fingerprint wording, iOS or Material switches and dialogs, and the no-camera fallback. |
-| Dark mode | Follows the system, with a System, Light or Dark choice that survives restarts. |
-| Bundled font | Manrope ships with the app, with tabular figures so amounts line up. Nothing is downloaded at runtime. |
-| Component library | `packages/rw_ui`: ten components that read only from design tokens, plus an in-app gallery showing every state in light and dark. |
-| Accessibility | Text up to 200% without clipping, screen reader labels, announced liveness prompts, haptics, and calmer motion with Reduce Motion on. |
+| Area                           | What Rwizi does                                                                                                                                                                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dashboard                      | Balance with a hide toggle that's remembered, identity status (not started, in review, verified), the card and its wallet status, quick actions and recent activity. Data comes from mock repositories through DTOs, with skeletons while loading, an error state with Try again, and pull to refresh. |
+| Navigation                     | Four tabs (Home, Send, Activity, Profile), each with its own stack. Sending, the identity check, result pages and the lock screen open full-screen on top.                                                                                                                                             |
+| Adaptive layouts               | Bottom bar under 600 dp, navigation rail from 600 dp, two panes from 840 dp. Works on phones from 360 dp wide.                                                                                                                                                                                         |
+| One-time codes                 | Six boxes, SMS autofill, paste, a 60-second resend timer, and wrong-code and locked states.                                                                                                                                                                                                            |
+| Identity check (flow A)        | Document type, a camera permission asked only when needed, capture inside a framing guide or upload (JPG, PNG or PDF up to 5 MB), retake, and a liveness check with five prompts in random order.                                                                                                      |
+| Card and phone wallet (flow B) | Card screen with its wallet status and an Add to phone wallet button. Adding is simulated, with added and failed results.                                                                                                                                                                              |
+| Autocomplete                   | Recipient search on the Send tab, and bank and school search when adding a recipient.                                                                                                                                                                                                                  |
+| Result pages                   | Transfer sent, transfer failed, identity in review, liveness failed, card added and card not added, all from one `ResultPage`.                                                                                                                                                                         |
+| Transaction history            | 1,000 seeded transfers grouped by day, with filters, search and a detail page with a status timeline.                                                                                                                                                                                                  |
+| PIN and photo security         | Salted PBKDF2 PIN hash and AES-GCM encrypted photos, with the keys in secure storage.                                                                                                                                                                                                                  |
+| State management               | flutter_bloc: Cubits for most features, Blocs where events need debouncing or dropping.                                                                                                                                                                                                                |
+| Persistence                    | Theme choice, hide balance, settings, the PIN record and keys in secure storage. Photos stay encrypted until they're submitted.                                                                                                                                                                        |
+| Platform detection             | Face ID or fingerprint wording, iOS or Material switches and dialogs, and the no-camera fallback.                                                                                                                                                                                                      |
+| Dark mode                      | Follows the system, with a System, Light or Dark choice that survives restarts.                                                                                                                                                                                                                        |
+| Bundled font                   | Manrope ships with the app, with tabular figures so amounts line up. Nothing is downloaded at runtime.                                                                                                                                                                                                 |
+| Component library              | `packages/rw_ui`: ten components that read only from design tokens, plus an in-app gallery showing every state in light and dark.                                                                                                                                                                      |
+| Accessibility                  | Text up to 200% without clipping, screen reader labels, announced liveness prompts, haptics, and calmer motion with Reduce Motion on.                                                                                                                                                                  |
 
 ## Run it
 
@@ -283,8 +283,8 @@ Rwizi is Shona for "river". The app follows Tendai Moyo, a nurse in Leicester wh
 ### Steps
 
 ```bash
-git clone https://github.com/[GITHUB_USER]/[REPO].git
-cd [REPO]
+git clone https://github.com/SirSanctified/rwizi.git
+cd rwizi
 flutter pub get
 flutter run
 ```
@@ -293,19 +293,19 @@ flutter run
 
 Everything runs against mock repositories, so these inputs reach each state:
 
-| Input | Result |
-| --- | --- |
-| OTP `123456` | Verified |
-| OTP `000000` | Code expired, resend offered |
-| Any other OTP | Wrong code; three misses lock code entry for 10 minutes |
-| Send £13.00 | Network timeout; error page with Try again |
-| Send more than the balance | Insufficient funds; error page with Add money |
-| Recipient named Test Reject | Account rejected; error page with Edit recipient |
-| Submit the identity check | In review for 20 seconds, then verified |
-| Upload a file over 5 MB | Error naming the file's size and the 5 MB limit |
-| Upload a HEIC or Word file | Unsupported file type |
-| Add the card to the wallet | Adding for 2 seconds, then added |
-| Run on a simulator | No-camera fallback with a sample document and simulated checks |
+| Input                       | Result                                                         |
+| --------------------------- | -------------------------------------------------------------- |
+| OTP `123456`                | Verified                                                       |
+| OTP `000000`                | Code expired, resend offered                                   |
+| Any other OTP               | Wrong code; three misses lock code entry for 10 minutes        |
+| Send £13.00                 | Network timeout; error page with Try again                     |
+| Send more than the balance  | Insufficient funds; error page with Add money                  |
+| Recipient named Test Reject | Account rejected; error page with Edit recipient               |
+| Submit the identity check   | In review for 20 seconds, then verified                        |
+| Upload a file over 5 MB     | Error naming the file's size and the 5 MB limit                |
+| Upload a HEIC or Word file  | Unsupported file type                                          |
+| Add the card to the wallet  | Adding for 2 seconds, then added                               |
+| Run on a simulator          | No-camera fallback with a sample document and simulated checks |
 
 The debug menu has switches for Fail liveness, Wallet fails, Dashboard fails, Empty account, Slow network and Offline.
 **TODO:** how to open the debug menu (for example, long-press the version number in Profile).
@@ -335,7 +335,7 @@ rwizi/
 │   └── rw_core/                models, DTOs, formatters, validators, mock repositories, crypto
 ├── assets/
 │   ├── fonts/                  Manrope
-│   └── images/                 logo and illustrations, with 2.0x/, 3.0x/ and dark/ versions
+│   └── images/                 logo and illustrations, with dark versions
 ├── test/                       widget and bloc tests (each package has its own test/)
 └── .github/workflows/ci.yml
 ```
@@ -346,10 +346,10 @@ The app bundles only the image folders listed in `pubspec.yaml`:
 flutter:
   assets:
     - assets/images/
-    - assets/images/dark/
+    - assets/images/
 ```
 
-Flutter takes the files directly inside each listed folder, plus their `2.0x/` and `3.0x/` versions. So `assets/images/designs/` and `assets/images/devtools/` stay out of the app and only serve this README.
+Flutter takes the files directly inside each listed folder. So `assets/images/designs/` and `assets/images/devtools/` stay out of the app and only serve this README.
 
 ## Architecture
 
@@ -365,20 +365,20 @@ Screens hold no business logic. They read state and send events. Repositories re
 
 I used flutter_bloc. Cubits hold simple state; Blocs are used where events need a transformer.
 
-| Unit | Kind | What it owns | Event handling |
-| --- | --- | --- | --- |
-| `AuthBloc` | Bloc, app-wide | Session: signed out, needs OTP, needs PIN, locked, ready. Drives `AppGate` | Sequential |
-| `OtpCubit` | Cubit | Code entry, resend countdown, attempts left | — |
-| `PinCubit` | Cubit | Create, confirm and verify; lockout countdown | — |
-| `DashboardCubit` | Cubit | Balance, rate, statuses and recent activity; loading, error and loaded | — |
-| `RecipientSearchBloc` | Bloc | Query to suggestions, plus a no-match state | Restartable after a 250 ms debounce |
-| `SendBloc` | Bloc | Amount, quote, rate lock, submit and signing | Restartable for quotes, droppable for submit |
-| `ActivityBloc` | Bloc | Filters, search, paging; loading, empty, error and loaded | Droppable for the next page |
-| `KycDocumentCubit` | Cubit | Document type, captures, upload checks, retakes | — |
-| `CameraPermissionCubit` | Cubit | Not asked, explained, granted, denied, permanently denied, no camera | — |
-| `LivenessBloc` | Bloc | Shuffled checks, progress, per-check timeout, passed or failed | Sequential |
-| `CardCubit` | Cubit | Card status and the simulated wallet step | — |
-| `SettingsCubit` | Cubit | Theme, hide balance, biometrics, auto-lock; saved to secure storage | — |
+| Unit                    | Kind           | What it owns                                                               | Event handling                               |
+| ----------------------- | -------------- | -------------------------------------------------------------------------- | -------------------------------------------- |
+| `AuthBloc`              | Bloc, app-wide | Session: signed out, needs OTP, needs PIN, locked, ready. Drives `AppGate` | Sequential                                   |
+| `OtpCubit`              | Cubit          | Code entry, resend countdown, attempts left                                | —                                            |
+| `PinCubit`              | Cubit          | Create, confirm and verify; lockout countdown                              | —                                            |
+| `DashboardCubit`        | Cubit          | Balance, rate, statuses and recent activity; loading, error and loaded     | —                                            |
+| `RecipientSearchBloc`   | Bloc           | Query to suggestions, plus a no-match state                                | Restartable after a 250 ms debounce          |
+| `SendBloc`              | Bloc           | Amount, quote, rate lock, submit and signing                               | Restartable for quotes, droppable for submit |
+| `ActivityBloc`          | Bloc           | Filters, search, paging; loading, empty, error and loaded                  | Droppable for the next page                  |
+| `KycDocumentCubit`      | Cubit          | Document type, captures, upload checks, retakes                            | —                                            |
+| `CameraPermissionCubit` | Cubit          | Not asked, explained, granted, denied, permanently denied, no camera       | —                                            |
+| `LivenessBloc`          | Bloc           | Shuffled checks, progress, per-check timeout, passed or failed             | Sequential                                   |
+| `CardCubit`             | Cubit          | Card status and the simulated wallet step                                  | —                                            |
+| `SettingsCubit`         | Cubit          | Theme, hide balance, biometrics, auto-lock; saved to secure storage        | —                                            |
 
 The event transformers are written in the app rather than taken from a package.
 
@@ -392,14 +392,14 @@ The event transformers are written in the app rather than taken from a package.
   What to check: open each place in your code and say what would be harder without the pattern.
 -->
 
-| Pattern | Where | Why I used it |
-| --- | --- | --- |
-| Repository | `rw_core`: transfer, recipient, rate and profile repositories | **TODO** |
-| DTO and mapper | `rw_core`: `fromJson` on each DTO and `toDomain()` | **TODO** |
-| Adapter | `lib/services/`: camera, permissions, secure storage and biometrics behind small interfaces | **TODO** |
-| Strategy | The capture source picked at run time (camera, file upload or the sample image), and the Bloc event transformers | **TODO** |
-| Dependency injection | `RepositoryProvider` and `BlocProvider` at the app root; fakes in tests | **TODO** |
-| Sealed states | Each feature's state is a sealed class, so every screen handles loading, empty, error and loaded | **TODO** |
+| Pattern              | Where                                                                                                            | Why I used it |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------- |
+| Repository           | `rw_core`: transfer, recipient, rate and profile repositories                                                    | **TODO**      |
+| DTO and mapper       | `rw_core`: `fromJson` on each DTO and `toDomain()`                                                               | **TODO**      |
+| Adapter              | `lib/services/`: camera, permissions, secure storage and biometrics behind small interfaces                      | **TODO**      |
+| Strategy             | The capture source picked at run time (camera, file upload or the sample image), and the Bloc event transformers | **TODO**      |
+| Dependency injection | `RepositoryProvider` and `BlocProvider` at the app root; fakes in tests                                          | **TODO**      |
+| Sealed states        | Each feature's state is a sealed class, so every screen handles loading, empty, error and loaded                 | **TODO**      |
 
 ### Navigation
 
@@ -432,13 +432,13 @@ There's no routing package. `TabShell` keeps four `Navigator`s in an `IndexedSta
 
 ### What's stored where
 
-| Data | Where | Protection |
-| --- | --- | --- |
-| Theme, hide balance, biometrics, auto-lock | flutter_secure_storage | Keychain or Keystore |
-| PIN record and lockout state | flutter_secure_storage | Keychain or Keystore |
-| Photo encryption key | flutter_secure_storage | Keychain or Keystore |
-| Identity photos | `.rwenc` files in the app's temporary folder | AES-GCM, deleted after use |
-| Transfers, recipients, profile | Mock repositories in memory | Not stored |
+| Data                                       | Where                                        | Protection                 |
+| ------------------------------------------ | -------------------------------------------- | -------------------------- |
+| Theme, hide balance, biometrics, auto-lock | flutter_secure_storage                       | Keychain or Keystore       |
+| PIN record and lockout state               | flutter_secure_storage                       | Keychain or Keystore       |
+| Photo encryption key                       | flutter_secure_storage                       | Keychain or Keystore       |
+| Identity photos                            | `.rwenc` files in the app's temporary folder | AES-GCM, deleted after use |
+| Transfers, recipients, profile             | Mock repositories in memory                  | Not stored                 |
 
 ### Limits
 
@@ -471,9 +471,9 @@ flutter run --profile --trace-startup -d [DEVICE_ID]
 
 This writes `build/start_up_info.json`. Its `timeToFirstFrameMicros` value is the time to the first frame.
 
-| Device | Mode | Time to first frame |
-| --- | --- | --- |
-| **TODO** | profile | **TODO** ms |
+| Device   | Mode    | Time to first frame |
+| -------- | ------- | ------------------- |
+| **TODO** | profile | **TODO** ms         |
 
 **TODO:** one or two sentences on what runs before the first frame and anything you moved later.
 
@@ -500,16 +500,16 @@ Activity uses `ListView.builder` with a `prototypeItem`, so Flutter knows each r
 
 ## Tests and CI
 
-| Kind | What it covers | Where |
-| --- | --- | --- |
-| Unit | Money and date formatters | `packages/rw_core/test/formatters_test.dart` |
-| Unit | Phone, PIN and upload validators, including file type and the 5 MB limit | `packages/rw_core/test/validators_test.dart` |
-| Unit | DTO to model mapping | `packages/rw_core/test/mappers_test.dart` |
-| Unit | Liveness sequence: every check passes; one check times out; a failure, then a retry with a new order | `packages/rw_core/test/liveness_sequence_test.dart` |
-| Unit | PIN hashing and photo encryption round trips | `packages/rw_core/test/crypto_test.dart` |
-| Widget | One-time code: a wrong code shows the error, the right code moves on | `test/otp_flow_test.dart` |
-| Widget | Dashboard error state: the repository throws, Try again reloads | `test/dashboard_error_test.dart` |
-| Golden | `RwStatusChip` in light and dark | `packages/rw_ui/test/status_chip_golden_test.dart` |
+| Kind   | What it covers                                                                                       | Where                                               |
+| ------ | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Unit   | Money and date formatters                                                                            | `packages/rw_core/test/formatters_test.dart`        |
+| Unit   | Phone, PIN and upload validators, including file type and the 5 MB limit                             | `packages/rw_core/test/validators_test.dart`        |
+| Unit   | DTO to model mapping                                                                                 | `packages/rw_core/test/mappers_test.dart`           |
+| Unit   | Liveness sequence: every check passes; one check times out; a failure, then a retry with a new order | `packages/rw_core/test/liveness_sequence_test.dart` |
+| Unit   | PIN hashing and photo encryption round trips                                                         | `packages/rw_core/test/crypto_test.dart`            |
+| Widget | One-time code: a wrong code shows the error, the right code moves on                                 | `test/otp_flow_test.dart`                           |
+| Widget | Dashboard error state: the repository throws, Try again reloads                                      | `test/dashboard_error_test.dart`                    |
+| Golden | `RwStatusChip` in light and dark                                                                     | `packages/rw_ui/test/status_chip_golden_test.dart`  |
 
 The liveness tests inject a fake clock, so a 15-second timeout runs instantly.
 
@@ -533,15 +533,15 @@ Fonts render slightly differently on macOS and Linux, so the golden images are m
 
 ## Packages
 
-| Package | What it does | Why this one | Cost to remove |
-| --- | --- | --- | --- |
-| [flutter_bloc](https://pub.dev/packages/flutter_bloc) | Cubits, Blocs and the widgets that rebuild from them | Explicit states, a stable API, easy to test | High: every feature's state and every screen's builders would change |
-| [camera](https://pub.dev/packages/camera) | Live preview and photo capture | Published by the Flutter team; needed for framing guides and the liveness preview | Medium: fall back to picking files, losing the guides and liveness |
-| [file_picker](https://pub.dev/packages/file_picker) | Picks JPG, PNG or PDF from files or photos | One package covers documents and images; image_picker can't pick PDFs | Low: drop uploads and keep camera capture |
-| [permission_handler](https://pub.dev/packages/permission_handler) | Checks and requests the camera permission, opens Settings | Tells denied apart from permanently denied on both platforms | Medium: two small platform channels of my own |
-| [local_auth](https://pub.dev/packages/local_auth) | Face ID and fingerprint prompts | Published by the Flutter team | Low: PIN-only unlock still works |
-| [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage) | Keychain and Keystore-backed key-value storage | The allowed home for secrets and settings | High: my own platform channels into Keychain and Keystore |
-| [cryptography](https://pub.dev/packages/cryptography) | PBKDF2, AES-GCM and Ed25519 in Dart | Reviewed implementations; crypto should never be hand-rolled | Very high: there's no safe way to replace it myself |
+| Package                                                                   | What it does                                              | Why this one                                                                      | Cost to remove                                                       |
+| ------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [flutter_bloc](https://pub.dev/packages/flutter_bloc)                     | Cubits, Blocs and the widgets that rebuild from them      | Explicit states, a stable API, easy to test                                       | High: every feature's state and every screen's builders would change |
+| [camera](https://pub.dev/packages/camera)                                 | Live preview and photo capture                            | Published by the Flutter team; needed for framing guides and the liveness preview | Medium: fall back to picking files, losing the guides and liveness   |
+| [file_picker](https://pub.dev/packages/file_picker)                       | Picks JPG, PNG or PDF from files or photos                | One package covers documents and images; image_picker can't pick PDFs             | Low: drop uploads and keep camera capture                            |
+| [permission_handler](https://pub.dev/packages/permission_handler)         | Checks and requests the camera permission, opens Settings | Tells denied apart from permanently denied on both platforms                      | Medium: two small platform channels of my own                        |
+| [local_auth](https://pub.dev/packages/local_auth)                         | Face ID and fingerprint prompts                           | Published by the Flutter team                                                     | Low: PIN-only unlock still works                                     |
+| [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage) | Keychain and Keystore-backed key-value storage            | The allowed home for secrets and settings                                         | High: my own platform channels into Keychain and Keystore            |
+| [cryptography](https://pub.dev/packages/cryptography)                     | PBKDF2, AES-GCM and Ed25519 in Dart                       | Reviewed implementations; crypto should never be hand-rolled                      | Very high: there's no safe way to replace it myself                  |
 
 Tests use only `flutter_test` and `integration_test`, which ship with the Flutter SDK.
 
@@ -597,17 +597,17 @@ About one page, in my own words. The patterns I used are under [Architecture](#p
 
 ### Palette and contrast
 
-| Token | Light | Dark | Used for |
-| --- | --- | --- | --- |
-| primary | `#0D5C57` | `#5FC7B6` | Buttons, links, selected states |
-| accent | `#F29F58` | `#F5AE6E` | River lines and highlights |
-| background | `#F4F1EA` | `#0B1312` | Screen background |
-| surface | `#FFFFFF` | `#121C1B` | Cards and sheets |
-| ink | `#10201F` | `#E7EFED` | Main text |
-| muted | `#5A6B69` | `#97AAA7` | Secondary text |
-| success | `#1A7F52` | `#4CC98A` | Completed, verified |
-| processing | `#2E6BD6` | `#7AA7FF` | Processing, in review |
-| failed | `#C43D35` | `#FF8A7F` | Failed, errors |
+| Token      | Light     | Dark      | Used for                        |
+| ---------- | --------- | --------- | ------------------------------- |
+| primary    | `#0D5C57` | `#5FC7B6` | Buttons, links, selected states |
+| accent     | `#F29F58` | `#F5AE6E` | River lines and highlights      |
+| background | `#F4F1EA` | `#0B1312` | Screen background               |
+| surface    | `#FFFFFF` | `#121C1B` | Cards and sheets                |
+| ink        | `#10201F` | `#E7EFED` | Main text                       |
+| muted      | `#5A6B69` | `#97AAA7` | Secondary text                  |
+| success    | `#1A7F52` | `#4CC98A` | Completed, verified             |
+| processing | `#2E6BD6` | `#7AA7FF` | Processing, in review           |
+| failed     | `#C43D35` | `#FF8A7F` | Failed, errors                  |
 
 <!--
   Where to look: WCAG 2.2 contrast minimum (4.5:1 for text, 3:1 for large text), non-text contrast (3:1),
