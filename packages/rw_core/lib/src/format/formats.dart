@@ -51,6 +51,13 @@ abstract final class Formats {
     return '${date.day} $month$year';
   }
 
+  /// "13 Dec, 12:00", or "13 Dec 2025, 12:00" in another year. For the
+  /// transfer timeline, where an exact date reads better than "Yesterday".
+  static String dateTime(DateTime date, {required DateTime now}) {
+    final year = date.year == now.year ? '' : ' ${date.year}';
+    return '${date.day} ${_shortMonths[date.month - 1]}$year, ${time(date)}';
+  }
+
   static String _money(int minor, String symbol, {required bool plus}) {
     final digits = (minor.abs() ~/ 100).toString();
     final cents = _two(minor.abs() % 100);

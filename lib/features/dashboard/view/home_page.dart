@@ -98,6 +98,9 @@ class _Page extends StatelessWidget {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Loaded
+
 class _Loaded extends StatelessWidget {
   const _Loaded({required this.wallet, required this.recent});
 
@@ -306,7 +309,7 @@ class _BalanceCard extends StatelessWidget {
                     duration: RwMotion.of(context, RwMotion.fast),
                     layoutBuilder: (current, previous) => Stack(
                       alignment: Alignment.centerLeft,
-                      children: [...previous, ?current],
+                      children: [...previous, if (current != null) current],
                     ),
                     child: Text(
                       hidden ? '£••••••' : Formats.gbp(wallet.balancePence),
@@ -372,10 +375,7 @@ class _RateChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(RwRadius.pill),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: RwSpace.sm,
-          vertical: 6,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: RwSpace.sm, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -418,14 +418,7 @@ class _RiverLinesPainter extends CustomPainter {
     final h = size.height;
     Path river(double y) => Path()
       ..moveTo(0, h * y)
-      ..cubicTo(
-        w * 0.3,
-        h * (y - 0.28),
-        w * 0.6,
-        h * (y + 0.22),
-        w,
-        h * (y - 0.12),
-      );
+      ..cubicTo(w * 0.3, h * (y - 0.28), w * 0.6, h * (y + 0.22), w, h * (y - 0.12));
 
     final paint = Paint()
       ..style = PaintingStyle.stroke
@@ -677,8 +670,7 @@ class _CardTile extends StatelessWidget {
     // then the card isn't in any wallet, which is what this shows.
     return _Tile(
       onTap: () => AppTabs.go(context, AppTab.card),
-      semanticsLabel:
-          'Rwizi debit card ending $last4. Not in your phone wallet',
+      semanticsLabel: 'Rwizi debit card ending $last4. Not in your phone wallet',
       leading: Container(
         width: 36,
         height: 24,
@@ -739,7 +731,10 @@ class _Tile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: RwSpace.xs),
-          Text(title, style: RwType.body.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            title,
+            style: RwType.body.copyWith(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 2),
           Text(
             detail,
@@ -798,26 +793,41 @@ class _RecentActivity extends StatelessWidget {
           ],
         ),
         const SizedBox(height: RwSpace.xxs),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: tokens.surface,
-            border: Border.all(color: tokens.line),
+        // A Material, not a DecoratedBox: the rows' ripples are painted on
+        // the nearest Material, and a coloured box would hide them.
+        Material(
+          color: tokens.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(RwRadius.xl),
+            side: BorderSide(color: tokens.line),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            child: rows.isEmpty
-                ? const _NoActivity()
-                : Column(
-                    children: [
-                      for (var i = 0; i < rows.length; i++) ...[
-                        if (i > 0) Divider(height: 1, color: tokens.line),
-                        // Opens the transfer details once that page exists.
-                        TransactionTile(row: rows[i]),
-                      ],
+          child: rows.isEmpty
+              ? const _NoActivity()
+              : Column(
+                  children: [
+                    for (var i = 0; i < rows.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 1,
+                          indent: 14,
+                          endIndent: 14,
+                          color: tokens.line,
+                        ),
+                      TransactionTile(
+                        row: rows[i],
+                        // Inside the tap area, so the ripple fills the row.
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        onTap: () => Navigator.of(
+                          context,
+                        ).push(TransactionDetailPage.route(rows[i].id)),
+                      ),
                     ],
-                  ),
-          ),
+                  ],
+                ),
         ),
       ],
     );
@@ -831,7 +841,10 @@ class _NoActivity extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = RwTokens.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: RwSpace.screen),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: RwSpace.screen,
+      ),
       child: Column(
         children: [
           Text(

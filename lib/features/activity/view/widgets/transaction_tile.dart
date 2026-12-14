@@ -14,11 +14,16 @@ class TransactionTile extends StatelessWidget {
   const TransactionTile({
     required this.row,
     this.onTap,
+    this.selected = false,
     this.padding = const EdgeInsets.symmetric(vertical: 10),
     super.key,
   });
 
   final TransactionRow row;
+
+  /// The row whose details are open beside the list (tablets). Screen
+  /// readers hear "selected".
+  final bool selected;
 
   /// Inside the tap area, so on a card the ripple reaches the edges.
   final EdgeInsetsGeometry padding;
@@ -39,7 +44,11 @@ class TransactionTile extends StatelessWidget {
       padding: padding,
       child: Row(
         children: [
-          _Avatar(row: row),
+          TransactionAvatar(
+            avatar: row.avatar,
+            palette: row.palette,
+            initials: row.initials,
+          ),
           const SizedBox(width: RwSpace.sm),
           Expanded(
             child: Column(
@@ -89,6 +98,7 @@ class TransactionTile extends StatelessWidget {
     return Semantics(
       container: true,
       button: onTap != null,
+      selected: selected,
       label: row.semanticsLabel,
       child: onTap == null
           ? ExcludeSemantics(child: content)
@@ -97,40 +107,65 @@ class TransactionTile extends StatelessWidget {
   }
 }
 
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.row});
+/// The circle in front of a transaction: initials, a school or an arrow.
+/// 40 dp in lists; the details use it bigger.
+class TransactionAvatar extends StatelessWidget {
+  const TransactionAvatar({
+    required this.avatar,
+    required this.palette,
+    this.initials = '',
+    this.size = 40,
+    super.key,
+  });
 
-  final TransactionRow row;
+  final RowAvatar avatar;
+  final RowPalette palette;
+  final String initials;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final tokens = RwTokens.of(context);
-    final (fill, ink) = switch (row.palette) {
+    final (fill, ink) = switch (palette) {
       RowPalette.teal => (tokens.primaryTint, tokens.primary),
       RowPalette.apricot => (tokens.accentTint, tokens.accentInk),
       RowPalette.blue => (tokens.processingTint, tokens.processingInk),
       RowPalette.sand => (tokens.sandTint, tokens.ink),
     };
     return Container(
-      width: 40,
-      height: 40,
+      width: size,
+      height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
-      child: switch (row.avatar) {
+      child: switch (avatar) {
         RowAvatar.initials => Text(
-          row.initials,
+          initials,
           // Two letters must fit the circle at any text size.
           textScaler: TextScaler.noScaling,
-          style: RwType.label.copyWith(fontWeight: FontWeight.w800, color: ink),
+          style: RwType.label.copyWith(
+            fontSize: size * 0.32,
+            fontWeight: FontWeight.w800,
+            color: ink,
+          ),
         ),
-        RowAvatar.school => Icon(Icons.school_outlined, size: 19, color: ink),
-        RowAvatar.topUp => Icon(Icons.add_rounded, size: 20, color: ink),
+        RowAvatar.school => Icon(
+          Icons.school_outlined,
+          size: size * 0.47,
+          color: ink,
+        ),
+        // Money coming in: an arrow pointing down into the balance.
+        RowAvatar.topUp => Icon(
+          Icons.arrow_downward_rounded,
+          size: size * 0.47,
+          color: ink,
+        ),
       },
     );
   }
 }
 
-extension on TransactionStatus {
+/// Which colour a status chip uses. Public so the details can use it too.
+extension TransactionStatusTone on TransactionStatus {
   RwTone get tone => switch (this) {
     TransactionStatus.completed => RwTone.success,
     TransactionStatus.processing => RwTone.processing,

@@ -23,6 +23,10 @@ class TabShell extends StatefulWidget {
 }
 
 class _TabShellState extends State<TabShell> {
+  /// Windows shorter than this are a phone on its side: Material's compact
+  /// height.
+  static const double _shortMaxHeight = 480;
+
   static final List<_Tab> _tabs = <_Tab>[
     _Tab('Home', Icons.home_outlined, Icons.home, HomePage()),
     const _Tab(
@@ -114,11 +118,16 @@ class _TabShellState extends State<TabShell> {
                 _Rail(
                   index: _index,
                   tabs: _tabs,
-                  extended: size == RwWindowSize.expanded,
+                  // Labels beside the icons take 256 dp: fine on a tablet,
+                  // too much on a phone on its side, which can be an
+                  // expanded window (900 dp wide) but is under 480 dp tall.
+                  extended:
+                      size == RwWindowSize.expanded &&
+                      MediaQuery.sizeOf(context).height >= _shortMaxHeight,
                   onSelected: _select,
                 ),
                 const VerticalDivider(width: 1),
-                Expanded(child: tabs),
+                Expanded(child: _TabArea(child: tabs)),
               ],
             ),
           );
@@ -193,24 +202,58 @@ class _Rail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      right: false,
-      child: NavigationRail(
-        selectedIndex: index,
-        onDestinationSelected: onSelected,
-        extended: extended,
-        // An extended rail shows labels beside the icons by itself.
-        labelType: extended
-            ? NavigationRailLabelType.none
-            : NavigationRailLabelType.all,
-        destinations: [
-          for (final tab in tabs)
-            NavigationRailDestination(
-              icon: Icon(tab.icon),
-              selectedIcon: Icon(tab.selectedIcon),
-              label: Text(tab.label),
-            ),
-        ],
+    // No SafeArea around it: the rail keeps clear of the notch on its own
+    // side by itself, and in a right-to-left language that's the right.
+    return NavigationRail(
+      selectedIndex: index,
+      onDestinationSelected: onSelected,
+      extended: extended,
+      // A phone on its side is under 400 dp tall, less still with large
+      // text: scroll rather than overflow.
+      scrollable: true,
+      // An extended rail shows labels beside the icons by itself.
+      labelType: extended
+          ? NavigationRailLabelType.none
+          : NavigationRailLabelType.all,
+      destinations: [
+        for (final tab in tabs)
+          NavigationRailDestination(
+            icon: Icon(tab.icon),
+            selectedIcon: Icon(tab.selectedIcon),
+            label: Text(tab.label),
+          ),
+      ],
+    );
+  }
+}
+
+/// The tabs beside the rail.
+///
+/// The rail already keeps clear of the notch or camera cutout on its side,
+/// so that inset is taken out here. Otherwise every screen's SafeArea pads
+/// for it a second time, leaving a gap between the rail and the content.
+///
+/// It also tells the screens how wide they are: see [TabAreaWidth].
+class _TabArea extends StatelessWidget {
+  const _TabArea({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return MediaQuery.removePadding(
+      context: context,
+      // The rail's side: the left, or the right in a right-to-left language.
+      removeLeft: !rtl,
+      removeRight: rtl,
+      child: LayoutBuilder(
+        builder: (context, constraints) => TabAreaWidth(
+          // Less the insets that are left, which each screen's SafeArea pads.
+          width:
+              constraints.maxWidth - MediaQuery.paddingOf(context).horizontal,
+          child: child,
+        ),
       ),
     );
   }

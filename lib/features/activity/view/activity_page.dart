@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
+import '../../../core/navigation/app_tabs.dart';
 import '../../../core/ui/illustration.dart';
 import '../bloc/activity_bloc.dart';
 import '../transaction_row.dart';
+import 'transaction_detail_page.dart';
 import 'widgets/transaction_tile.dart';
 
 /// The radius the designs use for row cards.
@@ -41,10 +43,40 @@ class _ActivityViewState extends State<_ActivityView> {
   // starts at the top instead of where the old one was.
   final _scroll = ScrollController(keepScrollOffset: false);
 
+  /// Keeps the list column's state (scroll position, search focus) when a
+  /// change of width moves it between the one-column and two-pane layouts.
+  final _listKey = GlobalKey();
+
+  /// The transfer whose details are open: in the pane when wide, in a pushed
+  /// page when narrow. It lives here, in State, so it survives rotation.
+  String? _selectedId;
+
+  /// The details page this screen pushed, while it's open.
+  Route<void>? _detailRoute;
+
+  /// The layout last time the size changed, to notice rotation.
+  bool? _wasWide;
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_maybeLoadMore);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Runs when this screen's width changes, because TabAreaWidth.of depends
+    // on it, even while the details page covers it. Pushing or removing a
+    // route isn't allowed mid-build, so the move happens just after this
+    // frame.
+    final wide = _isWide(context);
+    if (_wasWide != null && wide != _wasWide) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _moveDetails(wide: wide);
+      });
+    }
+    _wasWide = wide;
   }
 
   @override
@@ -53,6 +85,19 @@ class _ActivityViewState extends State<_ActivityView> {
     _search.dispose();
     super.dispose();
   }
+
+  /// The list's width beside the details.
+  static const double _listWidth = 400;
+
+  /// The least the details need beside the list: the pane's margins, the
+  /// avatar, the title and the Copy details button.
+  static const double _detailsMinWidth = 400;
+
+  /// Two panes when this screen fits both. Measured beside the rail, not
+  /// across the window: a phone on its side is an expanded window, but
+  /// beside the rail the details would get under 300 dp and overflow.
+  static bool _isWide(BuildContext context) =>
+      TabAreaWidth.of(context) >= _listWidth + _detailsMinWidth;
 
   /// Asks for the next page about ten rows before the end, so it's usually
   /// there before you reach it. Runs on every scroll frame, so it checks the
@@ -78,8 +123,47 @@ class _ActivityViewState extends State<_ActivityView> {
     return event.done;
   }
 
+  /// A row was tapped.
+  void _open(String id) {
+    setState(() => _selectedId = id);
+    if (!_isWide(context)) _pushDetails(id);
+  }
+
+  void _pushDetails(String id) {
+    final route = TransactionDetailPage.route(id);
+    _detailRoute = route;
+    Navigator.of(context).push(route).then((_) {
+      // Back was pressed, so the selection goes too. (When the screen grows
+      // wide, _moveDetails clears _detailRoute before removing the page, so
+      // this does nothing and the pane keeps the selection.)
+      if (mounted && identical(_detailRoute, route)) {
+        setState(() {
+          _detailRoute = null;
+          _selectedId = null;
+        });
+      }
+    });
+  }
+
+  /// The width crossed 840 dp: move the open details between the pushed
+  /// page and the pane, keeping the same transfer.
+  void _moveDetails({required bool wide}) {
+    final route = _detailRoute;
+    final selected = _selectedId;
+    if (wide && route != null) {
+      _detailRoute = null;
+      if (route.isActive) Navigator.of(context).removeRoute(route);
+    } else if (!wide && route == null && selected != null) {
+      _pushDetails(selected);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final wide = _isWide(context);
+    final selected = _selectedId;
+    final list = KeyedSubtree(key: _listKey, child: _listColumn(wide: wide));
+
     return BlocListener<ActivityBloc, ActivityState>(
       listenWhen: (previous, current) =>
           current.refreshFailures > previous.refreshFailures,
@@ -95,74 +179,89 @@ class _ActivityViewState extends State<_ActivityView> {
       child: Scaffold(
         body: SafeArea(
           bottom: false,
-          // One readable column on tablets. From 840 dp the designs put the
-          // transfer details beside the list; that comes with the detail page.
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      RwSpace.screen,
-                      RwSpace.sm,
-                      RwSpace.screen,
-                      0,
+          child: wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: _listWidth, child: list),
+                    Expanded(
+                      child: selected == null
+                          ? const TransactionDetailPlaceholder()
+                          : TransactionDetailPane(
+                              key: ValueKey(selected),
+                              id: selected,
+                            ),
                     ),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Activity',
-                        style: RwType.headline.copyWith(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.4,
-                        ),
-                      ),
-                    ),
+                  ],
+                )
+              // One readable column on phones and narrow tablets.
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: list,
                   ),
-                  const SizedBox(height: 14),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: RwSpace.screen,
-                    ),
-                    child: _SearchField(
-                      controller: _search,
-                      onClear: _clearSearch,
-                    ),
-                  ),
-                  const SizedBox(height: RwSpace.xxs),
-                  const _FilterChips(),
-                  const SizedBox(height: RwSpace.xxs),
-                  Expanded(
-                    child: RefreshIndicator.adaptive(
-                      onRefresh: _refresh,
-                      child: BlocBuilder<ActivityBloc, ActivityState>(
-                        builder: (context, state) => switch (state.status) {
-                          ActivityStatus.loading => const _SkeletonList(),
-                          ActivityStatus.failed => const _ErrorBody(),
-                          ActivityStatus.loaded when state.entries.isEmpty =>
-                            state.isFiltered
-                                ? _NoMatches(
-                                    state: state,
-                                    onClearSearch: _clearSearch,
-                                  )
-                                : const _NoActivity(),
-                          ActivityStatus.loaded => _ActivityList(
-                            state: state,
-                            controller: _scroll,
-                          ),
-                        },
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  /// Title, search, chips and the list: the left pane when wide, the whole
+  /// screen when narrow.
+  Widget _listColumn({required bool wide}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            RwSpace.screen,
+            RwSpace.sm,
+            RwSpace.screen,
+            0,
+          ),
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Activity',
+              style: RwType.headline.copyWith(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
               ),
             ),
           ),
         ),
-      ),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: RwSpace.screen),
+          child: _SearchField(controller: _search, onClear: _clearSearch),
+        ),
+        const SizedBox(height: RwSpace.xxs),
+        const _FilterChips(),
+        const SizedBox(height: RwSpace.xxs),
+        Expanded(
+          child: RefreshIndicator.adaptive(
+            onRefresh: _refresh,
+            child: BlocBuilder<ActivityBloc, ActivityState>(
+              builder: (context, state) => switch (state.status) {
+                ActivityStatus.loading => const _SkeletonList(),
+                ActivityStatus.failed => const _ErrorBody(),
+                ActivityStatus.loaded when state.entries.isEmpty =>
+                  state.isFiltered
+                      ? _NoMatches(state: state, onClearSearch: _clearSearch)
+                      : const _NoActivity(),
+                ActivityStatus.loaded => _ActivityList(
+                  state: state,
+                  controller: _scroll,
+                  // Only highlighted where the details sit beside the list.
+                  selectedId: wide ? _selectedId : null,
+                  onOpen: _open,
+                ),
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -256,10 +355,19 @@ class _FilterChips extends StatelessWidget {
 // The list
 
 class _ActivityList extends StatelessWidget {
-  const _ActivityList({required this.state, required this.controller});
+  const _ActivityList({
+    required this.state,
+    required this.controller,
+    required this.onOpen,
+    this.selectedId,
+  });
 
   final ActivityState state;
   final ScrollController controller;
+  final ValueChanged<String> onOpen;
+
+  /// The row shown in the pane, outlined in teal.
+  final String? selectedId;
 
   @override
   Widget build(BuildContext context) {
@@ -291,8 +399,11 @@ class _ActivityList extends StatelessWidget {
             label: label,
             first: i == 0,
           ),
-          // Opens the transfer details once that page exists.
-          ActivityItem(:final row) => _RowCard(row: row),
+          ActivityItem(:final row) => _RowCard(
+            row: row,
+            selected: row.id == selectedId,
+            onTap: () => onOpen(row.id),
+          ),
         };
       },
     );
@@ -398,9 +509,15 @@ class _DayHeader extends StatelessWidget {
 }
 
 class _RowCard extends StatelessWidget {
-  const _RowCard({required this.row});
+  const _RowCard({
+    required this.row,
+    required this.selected,
+    required this.onTap,
+  });
 
   final TransactionRow row;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -410,14 +527,23 @@ class _RowCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: RwSpace.xs),
       child: Material(
-        color: tokens.surface,
+        color: selected
+            ? Color.alphaBlend(
+                tokens.primaryTint.withValues(alpha: 0.5),
+                tokens.surface,
+              )
+            : tokens.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(_cardRadius),
-          side: BorderSide(color: tokens.line),
+          side: selected
+              ? BorderSide(color: tokens.primary, width: 2)
+              : BorderSide(color: tokens.line),
         ),
         child: TransactionTile(
           row: row,
+          selected: selected,
+          onTap: onTap,
           padding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: RwSpace.sm,
