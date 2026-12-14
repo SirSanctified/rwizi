@@ -18,7 +18,10 @@ class DashboardCubit extends Cubit<DashboardState> {
     required this._transactions,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
-       super(const DashboardState());
+       super(const DashboardState()) {
+    // A new transfer changes the balance and the recent rows.
+    _changes = _transactions.changes.listen((_) => refresh());
+  }
 
   /// How many rows Home shows under "Recent activity".
   static const int recentCount = 10;
@@ -26,6 +29,8 @@ class DashboardCubit extends Cubit<DashboardState> {
   final WalletRepository _wallets;
   final TransactionRepository _transactions;
   final DateTime Function() _now;
+
+  late final StreamSubscription<void> _changes;
 
   Future<void>? _inFlight;
 
@@ -81,5 +86,11 @@ class DashboardCubit extends Cubit<DashboardState> {
             : state.copyWith(status: DashboardStatus.failed),
       );
     }
+  }
+
+  @override
+  Future<void> close() async {
+    await _changes.cancel();
+    return super.close();
   }
 }

@@ -27,8 +27,11 @@ class ActivityBloc extends Bloc<ActivityEvent, ActivityState> {
        super(const ActivityState()) {
     on<ActivityQueryEvent>(_onQuery, transformer: restartable());
     on<ActivityNextPageRequested>(_onNextPage, transformer: droppable());
+    // A new transfer: reload quietly, keeping the rows on screen.
+    _changes = _transactions.changes.listen((_) => add(ActivityRefreshed()));
   }
 
+  late final StreamSubscription<void> _changes;
   final TransactionRepository _transactions;
   final DateTime Function() _now;
 
@@ -190,10 +193,7 @@ class ActivityBloc extends Bloc<ActivityEvent, ActivityState> {
     required DateTime now,
     List<ActivityEntry> after = const [],
   }) {
-    var lastDay = after.reversed
-        .whereType<ActivityHeader>()
-        .firstOrNull
-        ?.label;
+    var lastDay = after.reversed.whereType<ActivityHeader>().firstOrNull?.label;
     final entries = <ActivityEntry>[];
     for (final transaction in page) {
       final day = Formats.day(
@@ -230,5 +230,11 @@ class ActivityBloc extends Bloc<ActivityEvent, ActivityState> {
       sentCount: sent.length,
       failedCount: transfers.length - sent.length,
     );
+  }
+
+  @override
+  Future<void> close() async {
+    await _changes.cancel();
+    return super.close();
   }
 }
