@@ -1,14 +1,3 @@
-<!--
-  Rwizi README (practice project).
-  Search for "TODO" to find the parts only you can write.
-  Names and paths follow the plan in the project brief, so update them wherever your code differs.
-
-  Images used in this README:
-    assets/images/            logo and illustrations, exported from the Assets page of the design canvas
-    assets/images/designs/    screen designs used only by this README (export list in "Screens")
-    assets/images/devtools/   your DevTools screenshots (see "Performance")
--->
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark_logo.png">
