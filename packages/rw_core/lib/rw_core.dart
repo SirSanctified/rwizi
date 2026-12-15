@@ -25,3 +25,6 @@ export 'src/wallet/wallet_repository.dart';
 export 'src/send/recipient_repository.dart';
 export 'src/send/send_models.dart';
 export 'src/send/transfer_repository.dart';
+export 'src/card/card_repository.dart';
+export 'src/card/rwizi_card.dart';
+export 'src/card/wallet_provisioning_service.dart';
