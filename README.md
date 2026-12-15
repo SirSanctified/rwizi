@@ -27,13 +27,16 @@
 
 > [!NOTE]
 > Rwizi is a practice project with a made-up brand. No real money moves, and every backend call is mocked.
-> I built it to rehearse a mobile take-home exercise before doing the real one.
-> **TODO:** one or two sentences on what you set out to practise.
+> I set out to practise Flutter from the basics up and to carry my React Native experience over. More in [Why I built it](#why-i-built-it).
 
 ## Contents
 
 - [Contents](#contents)
 - [About](#about)
+- [Why I built it](#why-i-built-it)
+  - [MVVM in this project](#mvvm-in-this-project)
+  - [Thinking in money terms](#thinking-in-money-terms)
+  - [What's next: a Java and Spring Boot backend](#whats-next-a-java-and-spring-boot-backend)
 - [Screens](#screens)
 - [Features](#features)
 - [Run it](#run-it)
@@ -44,7 +47,6 @@
 - [Project structure](#project-structure)
 - [Architecture](#architecture)
   - [State management](#state-management)
-  - [Patterns](#patterns)
   - [Navigation](#navigation)
 - [Security](#security)
   - [PIN](#pin)
@@ -54,18 +56,8 @@
 - [Accessibility and adaptive layouts](#accessibility-and-adaptive-layouts)
 - [Performance](#performance)
   - [Startup time](#startup-time)
-  - [One thing I improved with DevTools](#one-thing-i-improved-with-devtools)
-  - [The 1,000-item list](#the-1000-item-list)
-- [Tests and CI](#tests-and-ci)
-- [Packages](#packages)
-- [Design notes](#design-notes)
-  - [UX principles I applied](#ux-principles-i-applied)
-  - [Designing for trust](#designing-for-trust)
   - [Palette and contrast](#palette-and-contrast)
-  - [Apps I learn from](#apps-i-learn-from)
-- [Assumptions and limits](#assumptions-and-limits)
 - [Credits](#credits)
-- [Interview prep (practice only)](#interview-prep-practice-only)
 
 ## About
 
@@ -77,6 +69,50 @@ Rwizi is Shona for "river". The app follows Tendai Moyo, a nurse in Leicester wh
 - **Card and phone wallet (flow B):** add the Rwizi card to a phone wallet. This step is simulated.
 - **Activity:** 1,000 seeded transfers with filters, search and a detail page.
 - **Profile:** theme, Face ID or fingerprint unlock, auto-lock, and a gallery of every UI component.
+
+## Why I built it
+
+I set out to practise the basics of Flutter, from laying out a widget tree to state management, the common design patterns and MVVM. The main idea was to bring my React Native experience over to Flutter, so for each screen I asked how I would have done it in React Native, then found the Flutter way.
+
+| In React Native                   | In Rwizi                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------- |
+| Flexbox (`View`, `flexDirection`) | `Row`, `Column`, `Expanded`, `Flexible` and `Stack`                       |
+| `useState` in a component         | `setState` in a `StatefulWidget`                                          |
+| `FlatList`                        | `ListView.builder`                                                        |
+| React Context                     | `InheritedWidget`, which `RepositoryProvider` and `BlocProvider` build on |
+| A Zustand store                   | A Cubit: methods change the state, and widgets rebuild from it            |
+| React Navigation stacks and tabs  | `Navigator`, with one per tab in an `IndexedStack`                        |
+| A theme object                    | `ThemeData`, with the design tokens in `RwTokens`, a `ThemeExtension`     |
+
+### MVVM in this project
+
+- **Model:** the domain models and repositories in `rw_core`, which is pure Dart and knows nothing about Flutter.
+- **View:** the widgets in each feature's `view/` folder. They draw the state and call methods, and hold no business logic.
+- **ViewModel:** the Cubit or Bloc. Its immutable state is everything the view needs, so a screen can be tested by giving it a state.
+
+[Architecture](#architecture) shows how these connect.
+
+### Thinking in money terms
+
+The project made me think about money the way a payments app has to:
+
+- Amounts are whole pence and cents, stored as integers, never as doubles.
+- The exchange rate stays a string, and converting pounds to dollars is integer maths, rounded once at the end.
+- A quote holds for 30 minutes. When it runs out, the transfer is declined and the person sees a new rate, so nobody pays a price they didn't see.
+- Every transfer carries a reference that doubles as an idempotency key, so a retry after a timeout returns the first result instead of sending twice.
+- A timeout means "we didn't hear back", not "it failed", and the screen tells the person nothing was confirmed.
+- Approving a transfer always needs the PIN, even with Face ID on.
+
+### What's next: a Java and Spring Boot backend
+
+While writing the app, I became keen to write its backend in Java with Spring Boot, because the hard parts of money handling live on the server. These are the problems I'd want it to get right:
+
+- **The same person on two phones** sending the same transfer at the same moment. Each phone makes its own reference, so idempotency keys alone won't catch it. The balance check and the debit have to happen as one step, using a row lock or a version column, so two requests can never spend the same money.
+- **Retries:** idempotency keys stored under a unique constraint, so a repeated request gets the first answer back.
+- **A double-entry ledger:** every transfer writes matching debit and credit entries, and the balance comes from the entries rather than a number that's edited in place.
+- **Money types:** minor units as `long`, or `BigDecimal` with an explicit rounding mode, and never `double`.
+- **Quotes on the server:** stored with their expiry, so the server, not the app, decides whether a rate still holds.
+- **Database transactions** at the right isolation level, with tests that fire the same request from several threads at once.
 
 ## Screens
 
@@ -268,7 +304,7 @@ Rwizi is Shona for "river". The app follows Tendai Moyo, a nurse in Leicester wh
 | Platform detection             | Face ID or fingerprint wording, iOS or Material switches and dialogs, and the no-camera fallback.                                                                                                                                                                                                      |
 | Dark mode                      | Follows the system, with a System, Light or Dark choice that survives restarts.                                                                                                                                                                                                                        |
 | Bundled font                   | Manrope ships with the app, with tabular figures so amounts line up. Nothing is downloaded at runtime.                                                                                                                                                                                                 |
-| Component library              | `packages/rw_ui`: ten components that read only from design tokens, plus an in-app gallery showing every state in light and dark.                                                                                                                                                                      |
+| Component library              | `packages/rw_ui`: components that read only from design tokens, plus an in-app gallery showing every state in light and dark.                                                                                                                                                                          |
 | Accessibility                  | Text up to 200% without clipping, screen reader labels, announced liveness prompts, haptics, and calmer motion with Reduce Motion on.                                                                                                                                                                  |
 
 ## Run it
@@ -306,8 +342,8 @@ Everything runs against mock repositories, so these inputs reach each state:
 | Add the card to the wallet  | Adding for 2 seconds, then added                               |
 | Run on a simulator          | No-camera fallback with a sample document and simulated checks |
 
-The debug menu has switches for Fail liveness, Wallet fails, Dashboard fails, Empty account, Slow network and Offline.
-**TODO:** how to open the debug menu (for example, long-press the version number in Profile).
+The debug menu on the relevant screens has switches for Fail liveness, Wallet fails, Dashboard fails, Empty account, Slow network and Offline.
+
 
 ### No camera?
 
@@ -345,10 +381,8 @@ The app bundles only the image folders listed in `pubspec.yaml`:
 flutter:
   assets:
     - assets/images/
-    - assets/images/
+    - assets/mock/
 ```
-
-Flutter takes the files directly inside each listed folder. So `assets/images/designs/` and `assets/images/devtools/` stay out of the app and only serve this README.
 
 ## Architecture
 
@@ -381,25 +415,6 @@ I used flutter_bloc. Cubits hold simple state; Blocs are used where events need 
 
 The event transformers are written in the app rather than taken from a package.
 
-**TODO:** why you chose Bloc over Riverpod or Provider, in your own words.
-
-### Patterns
-
-<!--
-  Where to look: Flutter's architecture guide (docs.flutter.dev/app-architecture), the Bloc architecture page
-  (bloclibrary.dev/architecture), and refactoring.guru for adapter and strategy.
-  What to check: open each place in your code and say what would be harder without the pattern.
--->
-
-| Pattern              | Where                                                                                                            | Why I used it |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------- |
-| Repository           | `rw_core`: transfer, recipient, rate and profile repositories                                                    | **TODO**      |
-| DTO and mapper       | `rw_core`: `fromJson` on each DTO and `toDomain()`                                                               | **TODO**      |
-| Adapter              | `lib/services/`: camera, permissions, secure storage and biometrics behind small interfaces                      | **TODO**      |
-| Strategy             | The capture source picked at run time (camera, file upload or the sample image), and the Bloc event transformers | **TODO**      |
-| Dependency injection | `RepositoryProvider` and `BlocProvider` at the app root; fakes in tests                                          | **TODO**      |
-| Sealed states        | Each feature's state is a sealed class, so every screen handles loading, empty, error and loaded                 | **TODO**      |
-
 ### Navigation
 
 There's no routing package. `TabShell` keeps four `Navigator`s in an `IndexedStack`, so each tab keeps its own history. Full-screen flows use the root navigator. `AppGate` listens to `AuthBloc` and shows onboarding, the lock screen or the tabs. `PopScope` makes Android back pop the current tab's stack first. `AppLifecycleListener` locks the app after 60 seconds in the background.
@@ -409,14 +424,14 @@ There's no routing package. `TabShell` keeps four `Navigator`s in an `IndexedSta
 ### PIN
 
 - Weak PINs such as 123456 and 111111 are rejected.
-- A 16-byte salt comes from `Random.secure()`. PBKDF2-HMAC-SHA256 from the cryptography package derives a 32-byte hash with **TODO:** the iteration count you settled on. OWASP's figure for this algorithm is 600,000.
+- A 16-byte salt comes from `Random.secure()`. PBKDF2-HMAC-SHA256 from the cryptography package derives a 32-byte hash with **600,000:** the iteration count you settled on. OWASP's figure for this algorithm is 600,000.
 - One JSON record (version, algorithm, iterations, salt, hash) is saved in flutter_secure_storage, which uses the Keychain on iOS and Keystore-backed encryption on Android.
 - Checking a PIN re-derives the hash inside `Isolate.run`, so the keypad keeps animating, then compares every byte in constant time.
 - Five wrong PINs lock the app for 30 seconds, doubling each time. Ten wipe the PIN and ask for a new one-time code. The count and the locked-until time live in secure storage, so restarting the app doesn't reset them.
 - Face ID or fingerprint can unlock the app, but approving a transfer always needs the PIN.
 - The record stores its own parameters, so the iteration count can go up later and the PIN is re-hashed after the next unlock.
 
-**TODO:** how long one hash takes on your test phone.
+
 
 ### Identity photos
 
@@ -427,7 +442,6 @@ There's no routing package. `TabShell` keeps four `Navigator`s in an `IndexedSta
 5. **Preview.** Photos are decrypted into memory only, for the review screen. Plain copies are never written back.
 6. **Delete.** Files are removed after submit, on Cancel, when the identity flow closes, and in a sweep at start-up in case the app was killed mid-flow.
 
-**TODO:** the test that proves photos are deleted when you cancel.
 
 ### What's stored where
 
@@ -452,14 +466,6 @@ There's no routing package. `TabShell` keeps four `Navigator`s in an `IndexedSta
 - **Feedback and motion:** each passed liveness check gives a light haptic. With Reduce Motion on, skeletons stop shimmering and progress doesn't animate.
 - **Platform detection:** a `PlatformInfo` service built on `defaultTargetPlatform`, `kIsWeb` and `availableCameras()` picks Face ID or fingerprint wording, iOS or Material controls, and the no-camera fallback.
 
-<!--
-  What to check: a TalkBack and VoiceOver walk-through of sending money and the identity check,
-  200% font size on a 360 dp emulator, and Flutter's guideline tests: textContrastGuideline,
-  androidTapTargetGuideline, iOSTapTargetGuideline and labeledTapTargetGuideline.
--->
-
-**TODO:** how you checked each of these, and what you fixed along the way.
-
 ## Performance
 
 ### Startup time
@@ -470,129 +476,29 @@ flutter run --profile --trace-startup -d [DEVICE_ID]
 
 This writes `build/start_up_info.json`. Its `timeToFirstFrameMicros` value is the time to the first frame.
 
-| Device   | Mode    | Time to first frame |
-| -------- | ------- | ------------------- |
-| **TODO** | profile | **TODO** ms         |
+| Device                           | Mode    | Time to first frame |
+| -------------------------------- | ------- | ------------------- |
+| **Pixel 8 Pro android emulator** | profile | **1882325** ms      |
 
-**TODO:** one or two sentences on what runs before the first frame and anything you moved later.
-
-### One thing I improved with DevTools
-
-<!--
-  Where to look: the DevTools Performance view (UI and raster threads in the frame chart) and the CPU profiler.
-  Good places to watch: the PIN keypad while a PIN is checked, the Activity list while flinging,
-  and the first time the camera opens.
--->
-
-**TODO:** what you saw, what you changed, and how you confirmed it.
-
-<p>
-  <img src="assets/images/devtools/before.png" alt="DevTools frame chart before the change" width="420">
-  <img src="assets/images/devtools/after.png" alt="DevTools frame chart after the change" width="420">
-</p>
-
-### The 1,000-item list
-
-Activity uses `ListView.builder` with a `prototypeItem`, so Flutter knows each row's height without laying them all out. Strings are formatted while mapping DTOs, so `build()` only places text. Rows are plain shapes with no shadows.
-
-**TODO:** the frame times you measured while scrolling, in profile mode.
-
-## Tests and CI
-
-| Kind   | What it covers                                                                                       | Where                                               |
-| ------ | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Unit   | Money and date formatters                                                                            | `packages/rw_core/test/formatters_test.dart`        |
-| Unit   | Phone, PIN and upload validators, including file type and the 5 MB limit                             | `packages/rw_core/test/validators_test.dart`        |
-| Unit   | DTO to model mapping                                                                                 | `packages/rw_core/test/mappers_test.dart`           |
-| Unit   | Liveness sequence: every check passes; one check times out; a failure, then a retry with a new order | `packages/rw_core/test/liveness_sequence_test.dart` |
-| Unit   | PIN hashing and photo encryption round trips                                                         | `packages/rw_core/test/crypto_test.dart`            |
-| Widget | One-time code: a wrong code shows the error, the right code moves on                                 | `test/otp_flow_test.dart`                           |
-| Widget | Dashboard error state: the repository throws, Try again reloads                                      | `test/dashboard_error_test.dart`                    |
-| Golden | `RwStatusChip` in light and dark                                                                     | `packages/rw_ui/test/status_chip_golden_test.dart`  |
-
-The liveness tests inject a fake clock, so a 15-second timeout runs instantly.
-
-```bash
-dart format --output=none --set-exit-if-changed .
-flutter analyze
-flutter test
-(cd packages/rw_ui && flutter test)
-(cd packages/rw_core && flutter test)
-```
-
-To update the golden images after a deliberate change:
-
-```bash
-(cd packages/rw_ui && flutter test --update-goldens)
-```
-
-Fonts render slightly differently on macOS and Linux, so the golden images are made on the same operating system as CI.
-
-`.github/workflows/ci.yml` runs the formatting check, analysis and every test suite on each push and pull request.
-
-## Packages
-
-| Package                                                                   | What it does                                              | Why this one                                                                      | Cost to remove                                                       |
-| ------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [flutter_bloc](https://pub.dev/packages/flutter_bloc)                     | Cubits, Blocs and the widgets that rebuild from them      | Explicit states, a stable API, easy to test                                       | High: every feature's state and every screen's builders would change |
-| [camera](https://pub.dev/packages/camera)                                 | Live preview and photo capture                            | Published by the Flutter team; needed for framing guides and the liveness preview | Medium: fall back to picking files, losing the guides and liveness   |
-| [file_picker](https://pub.dev/packages/file_picker)                       | Picks JPG, PNG or PDF from files or photos                | One package covers documents and images; image_picker can't pick PDFs             | Low: drop uploads and keep camera capture                            |
-| [permission_handler](https://pub.dev/packages/permission_handler)         | Checks and requests the camera permission, opens Settings | Tells denied apart from permanently denied on both platforms                      | Medium: two small platform channels of my own                        |
-| [local_auth](https://pub.dev/packages/local_auth)                         | Face ID and fingerprint prompts                           | Published by the Flutter team                                                     | Low: PIN-only unlock still works                                     |
-| [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage) | Keychain and Keystore-backed key-value storage            | The allowed home for secrets and settings                                         | High: my own platform channels into Keychain and Keystore            |
-| [cryptography](https://pub.dev/packages/cryptography)                     | PBKDF2, AES-GCM and Ed25519 in Dart                       | Reviewed implementations; crypto should never be hand-rolled                      | Very high: there's no safe way to replace it myself                  |
-
-Tests use only `flutter_test` and `integration_test`, which ship with the Flutter SDK.
-
-Written in the app instead of adding a package: routing, the code input, formatters, validators, Bloc event transformers, settings storage, skeletons, the adaptive shell and the whole component library. Copy details replaces a share sheet.
-
-**TODO:** anything you added beyond this list, and why.
-
-## Design notes
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark/transfer_sent.png">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark_transfer_sent.png">
     <img src="assets/images/transfer_sent.png" alt="Transfer sent illustration" width="150">
   </picture>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark/kyc_in_review.png">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark_kyc_in_review.png">
     <img src="assets/images/kyc_in_review.png" alt="Identity in review illustration" width="150">
   </picture>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark/card_added.png">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark_card_added.png">
     <img src="assets/images/card_added.png" alt="Card added illustration" width="150">
   </picture>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark/activity_empty.png">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark_activity_empty.png">
     <img src="assets/images/activity_empty.png" alt="Empty activity illustration" width="120">
   </picture>
 </p>
-
-About one page, in my own words. The patterns I used are under [Architecture](#patterns).
-
-### UX principles I applied
-
-<!--
-  Where to look: lawsofux.com (Fitts's, Hick's and Jakob's laws, proximity, common region),
-  NN/g's 10 usability heuristics, NN/g on progressive disclosure, Apple's Human Interface Guidelines, Material 3.
-  What to check in your build: where Send and Approve sit relative to the thumb, how many choices each
-  screen offers at once, which money-app conventions you kept or broke, and what you hid until asked.
-  Name the screen for every principle.
--->
-
-**TODO:** three to five principles, each tied to a specific screen and what you saw when using it.
-
-### Designing for trust
-
-<!--
-  Where to look: your Camera permission, Photo review, Liveness and Card screens, Apple's Wallet guidelines
-  and Google Wallet's brand guidelines.
-  What to check: at each sensitive moment, what the screen promises (encrypted, deleted, simulated,
-  fee shown before you pay, PIN for every transfer) and whether the code keeps that promise.
--->
-
-**TODO:** the wallet flow first, then the identity flow.
 
 ### Palette and contrast
 
@@ -613,49 +519,6 @@ About one page, in my own words. The patterns I used are under [Architecture](#p
   WebAIM's contrast checker, and Flutter's textContrastGuideline in a widget test.
 -->
 
-**TODO:** why these colours suit a money app, and the contrast ratios you measured in both themes, including any pair that failed and what you changed.
-
-### Apps I learn from
-
-<!--
-  Where to look: send money for real with two or three of Wise, Monzo, Revolut, Mukuru or Cash App.
-  Time a send from opening the app to the confirmation, note what loads first, and how each shows fees,
-  status and errors. Name screens, not adjectives.
--->
-
-**TODO:** two or three apps, with one specific thing each does well for friendliness and one for performance.
-
-## Assumptions and limits
-
-- Flow A is the identity check, and flow B adds the card to a phone wallet. **TODO:** confirm or correct this reading.
-- The wallet step is simulated. Apple's and Google's official wallet buttons have to start their real provisioning flows, so the mock uses a neutral Add to phone wallet button and says on screen that it's simulated.
-- The liveness check is a mockup with no face detection. Each check passes after two seconds, and the debug menu can force a timeout.
-- The backend is a set of mock repositories returning JSON. Nothing persists between launches except settings, the PIN record and keys.
-
-**TODO:** what you'd change with a real backend and more time.
-
 ## Credits
 
 - [Manrope](https://github.com/sharanda/manrope), bundled under the SIL Open Font License 1.1.
-- Logo and illustrations drawn for this project.
-- Interface icons: **TODO:** for example, Material Icons, which ship with Flutter.
-
-**TODO:** your name, GitHub and LinkedIn.
-
-## Interview prep (practice only)
-
-> [!IMPORTANT]
-> Delete this section before you submit the real exercise.
-
-Questions to be able to answer without notes:
-
-1. Why Bloc rather than Riverpod or Provider? When do you reach for a Bloc instead of a Cubit?
-2. Why no routing package? What happens when someone presses Android back three tabs deep?
-3. Follow one identity photo from the shutter to deletion. What if the app is killed halfway?
-4. How is the PIN stored and checked? What does the salt protect against, and why compare in constant time?
-5. How many PBKDF2 iterations did you settle on, and how did you decide?
-6. How does the 1,000-item list stay smooth? What did the frame chart show?
-7. How do you test a 15-second liveness timeout without waiting 15 seconds?
-8. What broke at 200% text, and how did you fix it?
-9. Which package would you remove first, and what would it cost?
-10. What changes when the mock repositories are replaced by a real API?
