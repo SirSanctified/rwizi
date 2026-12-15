@@ -39,9 +39,8 @@ class _SendAmountPageState extends State<SendAmountPage> {
 
   void _review() {
     FocusManager.instance.primaryFocus?.unfocus();
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const SendReviewPage()));
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SendReviewPage()));
   }
 
   @override
@@ -67,7 +66,10 @@ class _SendAmountPageState extends State<SendAmountPage> {
           SendLoad.loading => const Center(
             child: CircularProgressIndicator.adaptive(),
           ),
-          SendLoad.failed => _LoadFailed(
+          SendLoad.failed => RwErrorState(
+            title: 'We couldn\'t get today\'s rate',
+            message:
+                'Nothing has been sent. Check your connection and try again.',
             onRetry: () => context.read<SendCubit>().load(),
           ),
           SendLoad.ready => Column(
@@ -96,7 +98,12 @@ class _SendAmountPageState extends State<SendAmountPage> {
                         const SizedBox(height: 14),
                         _QuoteCard(state: state),
                         const SizedBox(height: RwSpace.sm),
-                        const _FixedNote(),
+                        RwNote(
+                          'The rate and fee are fixed once you approve. You '
+                          'see the full cost before you pay.',
+                          icon: Icons.verified_user_outlined,
+                          iconColor: RwTokens.of(context).primary,
+                        ),
                       ],
                     ),
                   ),
@@ -172,10 +179,7 @@ class _RecipientCard extends StatelessWidget {
           ),
           TextButton(
             onPressed: onChange,
-            child: const Text(
-              'Change',
-              semanticsLabel: 'Change recipient',
-            ),
+            child: const Text('Change', semanticsLabel: 'Change recipient'),
           ),
         ],
       ),
@@ -492,74 +496,6 @@ class _QuoteCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FixedNote extends StatelessWidget {
-  const _FixedNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: Icon(Icons.verified_user_outlined, size: 16, color: tokens.primary),
-        ),
-        const SizedBox(width: RwSpace.xs),
-        Expanded(
-          child: Text(
-            'The rate and fee are fixed once you approve. You see the full '
-            'cost before you pay.',
-            style: RwType.caption.copyWith(
-              fontWeight: FontWeight.w500,
-              color: tokens.inkMuted,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LoadFailed extends StatelessWidget {
-  const _LoadFailed({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(RwSpace.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.cloud_off_outlined, size: 36, color: tokens.failedInk),
-            const SizedBox(height: RwSpace.sm),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                'We couldn’t get today’s rate',
-                textAlign: TextAlign.center,
-                style: RwType.title.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Nothing has been sent. Check your connection and try again.',
-              textAlign: TextAlign.center,
-              style: RwType.body.copyWith(color: tokens.inkMuted),
-            ),
-            const SizedBox(height: RwSpace.md),
-            FilledButton(onPressed: onRetry, child: const Text('Try again')),
-          ],
-        ),
       ),
     );
   }

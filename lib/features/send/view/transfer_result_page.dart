@@ -4,6 +4,7 @@ import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
 import '../../../core/ui/illustration.dart';
+import '../../../core/ui/snack.dart';
 import '../recipient_text.dart';
 import '../send_flow.dart';
 
@@ -43,8 +44,7 @@ class TransferSentPage extends StatelessWidget {
         primary: (label: 'Done', onPressed: done),
         secondary: (
           label: 'Track transfer',
-          onPressed: () =>
-              leaveSendFlow(context, SendExitTrack(transfer.id)),
+          onPressed: () => leaveSendFlow(context, SendExitTrack(transfer.id)),
         ),
       ),
     );
@@ -58,72 +58,54 @@ class _SentDetails extends StatelessWidget {
 
   void _copy(BuildContext context) {
     Clipboard.setData(ClipboardData(text: transfer.reference));
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Reference copied')));
+    showSnack(context, 'Reference copied');
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = RwTokens.of(context);
-    final label = RwType.label.copyWith(
-      fontWeight: FontWeight.w600,
-      color: tokens.inkMuted,
-    );
-    final value = RwType.label.tabular.copyWith(fontWeight: FontWeight.w800);
-
-    Widget row(String name, String text) => MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            Expanded(child: Text(name, style: label)),
-            Text(text, style: value),
-          ],
-        ),
-      ),
-    );
-
-    return Container(
+    return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
-      padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        border: Border.all(color: tokens.line),
-        borderRadius: BorderRadius.circular(RwRadius.lg),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text('Reference', style: label)),
-              // Plain Text: SelectableText needs a bounded width, which a
-              // Row doesn't give. The copy button does the job instead.
-              Text(transfer.reference, style: value),
-              IconButton(
-                tooltip: 'Copy reference',
-                onPressed: () => _copy(context),
-                icon: Icon(
-                  Icons.copy_rounded,
-                  size: 18,
-                  color: tokens.primary,
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Column(
+      child: RwDetailRows(
+        rows: [
+          RwDetailRow(
+            'Reference',
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                row('You paid', Formats.gbp(transfer.totalPence)),
-                row(
-                  '${transfer.recipient.shortName} gets',
-                  Formats.usd(transfer.receiveCents),
+                // Plain Text: SelectableText needs a bounded width, which a
+                // Row doesn't give. The copy button does the job instead.
+                Text(
+                  transfer.reference,
+                  style: RwType.label.tabular.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                row('Rate', '£1 = \$${transfer.rate}'),
+                IconButton(
+                  tooltip: 'Copy reference',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _copy(context),
+                  icon: Icon(
+                    Icons.copy_rounded,
+                    size: 18,
+                    color: tokens.primary,
+                  ),
+                ),
               ],
             ),
           ),
+          RwDetailRow(
+            'You paid',
+            value: Formats.gbp(transfer.totalPence),
+            tabular: true,
+          ),
+          RwDetailRow(
+            '${transfer.recipient.shortName} gets',
+            value: Formats.usd(transfer.receiveCents),
+            tabular: true,
+          ),
+          RwDetailRow('Rate', value: '£1 = \$${transfer.rate}', tabular: true),
         ],
       ),
     );
@@ -199,10 +181,19 @@ class TransferFailedPage extends StatelessWidget {
         'Your transfer didn’t go through',
         'We didn’t get an answer in time, so nothing was sent and your '
             'balance hasn’t changed.',
-        const [
-          'Check you’re connected, then try again.',
-          'Trying again is safe: it keeps the same reference, so you can’t '
-              'pay twice.',
+        [
+          const RwTip(
+            'Check your connection and try again',
+            icon: Icons.sync_rounded,
+            detail:
+                'Trying again keeps the same reference, so you can’t '
+                'pay twice.',
+          ),
+          RwTip(
+            'Your ${Formats.gbp(totalPence)} is safe',
+            icon: Icons.account_balance_wallet_outlined,
+            detail: 'Nothing left your Rwizi balance.',
+          ),
         ],
         ProblemAction.tryAgain,
       ),
@@ -210,16 +201,30 @@ class TransferFailedPage extends StatelessWidget {
         'Not enough in your balance',
         'This transfer needs ${Formats.gbp(totalPence)} with the fee, and '
             'your balance is ${Formats.gbp(balancePence)}. Nothing was sent.',
-        const ['Send a smaller amount.', 'Or add money to your balance first.'],
+        const [
+          RwTip('Send a smaller amount', icon: Icons.edit_outlined),
+          RwTip(
+            'Or add money first',
+            icon: Icons.add_rounded,
+            detail: 'Top up your balance, then send.',
+          ),
+        ],
         ProblemAction.changeAmount,
       ),
       SendProblem.accountRejected => (
         '${recipient.shortName}’s account turned this down',
         'Their account couldn’t take this transfer. Nothing was sent, and '
             'your balance hasn’t changed.',
-        const [
-          'Check their account details with them.',
-          'Or send to someone else for now.',
+        [
+          RwTip(
+            'Check their account details',
+            icon: Icons.person_search_outlined,
+            detail: 'Ask ${recipient.shortName} which account to use.',
+          ),
+          const RwTip(
+            'Or send to someone else for now',
+            icon: Icons.group_outlined,
+          ),
         ],
         ProblemAction.chooseRecipient,
       ),
@@ -230,74 +235,14 @@ class TransferFailedPage extends StatelessWidget {
       illustration: const IllustrationImage(Illustration.transferFailed),
       title: title,
       message: message,
-      details: _ProblemDetails(tips: tips, code: code, reference: reference),
+      details: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: RwTipList(tips: tips, footnote: 'Error $code · Ref $reference'),
+      ),
       primary: (label: primary.label, onPressed: () => onAction(primary)),
       secondary: (
         label: ProblemAction.home.label,
         onPressed: () => onAction(ProblemAction.home),
-      ),
-    );
-  }
-}
-
-class _ProblemDetails extends StatelessWidget {
-  const _ProblemDetails({
-    required this.tips,
-    required this.code,
-    required this.reference,
-  });
-
-  final List<String> tips;
-  final String code;
-  final String reference;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    final tipStyle = RwType.label.copyWith(
-      fontWeight: FontWeight.w500,
-      color: tokens.ink,
-    );
-
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 420),
-      padding: const EdgeInsets.all(RwSpace.md),
-      decoration: BoxDecoration(
-        color: tokens.sandTint,
-        borderRadius: BorderRadius.circular(RwRadius.lg),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final tip in tips)
-            Padding(
-              padding: const EdgeInsets.only(bottom: RwSpace.xs),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: 16,
-                      color: tokens.primary,
-                    ),
-                  ),
-                  const SizedBox(width: RwSpace.xs),
-                  Expanded(child: Text(tip, style: tipStyle)),
-                ],
-              ),
-            ),
-          Divider(height: RwSpace.md, color: tokens.switchOff),
-          // Selectable, so it can be pasted into a message to support.
-          SelectableText(
-            'Error $code · Ref $reference',
-            style: RwType.caption.tabular.copyWith(
-              fontWeight: FontWeight.w600,
-              color: tokens.inkMuted,
-            ),
-          ),
-        ],
       ),
     );
   }

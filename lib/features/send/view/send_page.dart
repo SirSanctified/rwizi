@@ -6,6 +6,7 @@ import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
 import '../../../core/navigation/app_tabs.dart';
+import '../../../core/ui/snack.dart';
 import '../../activity/activity.dart';
 import '../../identity/bloc/identity_cubit.dart';
 import '../../kyc/kyc_flow.dart';
@@ -58,7 +59,7 @@ class _SendViewState extends State<_SendView> {
   Future<void> _start(Recipient recipient) async {
     final identity = context.read<IdentityCubit>().state;
     if (identity != IdentityStatus.verified) {
-      _say(
+      showSnack(
         context,
         identity == IdentityStatus.inReview
             ? 'You can send once your identity is verified.'
@@ -88,7 +89,7 @@ class _SendViewState extends State<_SendView> {
   }
 
   void _addNew([String name = '']) {
-    _say(context, 'Adding recipients isn\t built yet.');
+    showSnack(context, 'Adding recipients isn\t built yet.');
   }
 
   @override
@@ -519,32 +520,30 @@ class _NoMatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = RwTokens.of(context);
-    return Container(
-      margin: const EdgeInsets.only(top: RwSpace.xs),
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        border: Border.all(color: tokens.line),
-        borderRadius: BorderRadius.circular(RwRadius.lg),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              'No one called “$query” yet',
-              style: RwType.body.copyWith(fontWeight: FontWeight.w700),
+    return Padding(
+      padding: const EdgeInsets.only(top: RwSpace.xs),
+      child: RwPanel(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+        radius: RwRadius.lg,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                'No one called “$query” yet',
+                style: RwType.body.copyWith(fontWeight: FontWeight.w700),
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Check the spelling, or add them as a new recipient.',
-            style: RwType.caption.copyWith(color: tokens.inkMuted),
-          ),
-          const SizedBox(height: RwSpace.xxs),
-          _AddRow(label: 'Add “$query” as a new recipient', onTap: onAdd),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              'Check the spelling, or add them as a new recipient.',
+              style: RwType.caption.copyWith(color: tokens.inkMuted),
+            ),
+            const SizedBox(height: RwSpace.xxs),
+            _AddRow(label: 'Add “$query” as a new recipient', onTap: onAdd),
+          ],
+        ),
       ),
     );
   }
@@ -694,43 +693,33 @@ class _RecentSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    Widget bar(double width, double height) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: tokens.skeleton,
-        borderRadius: BorderRadius.circular(height / 2),
-      ),
-    );
+    // One label for the whole group; the shapes themselves are silent.
     return Semantics(
       container: true,
       liveRegion: true,
       label: 'Loading recipients',
-      child: ExcludeSemantics(
-        child: Column(
-          children: [
-            for (var i = 0; i < 4; i++)
-              SizedBox(
-                height: 62,
-                child: Row(
-                  children: [
-                    bar(42, 42),
-                    const SizedBox(width: RwSpace.sm),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        bar(i.isEven ? 140 : 110, 12),
-                        const SizedBox(height: RwSpace.xs),
-                        bar(i.isEven ? 120 : 150, 10),
-                      ],
-                    ),
-                  ],
-                ),
+      child: Column(
+        children: [
+          for (var i = 0; i < 4; i++)
+            SizedBox(
+              height: 62,
+              child: Row(
+                children: [
+                  const RwSkeleton.bar(width: 42, height: 42),
+                  const SizedBox(width: RwSpace.sm),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RwSkeleton.bar(width: i.isEven ? 140 : 110, height: 12),
+                      const SizedBox(height: RwSpace.xs),
+                      RwSkeleton.bar(width: i.isEven ? 120 : 150, height: 10),
+                    ],
+                  ),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -779,10 +768,4 @@ class _NoRecipients extends StatelessWidget {
       ),
     );
   }
-}
-
-void _say(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
 }
