@@ -24,11 +24,12 @@ final class TimelineStep {
 
   /// The step read as one sentence: "Sent to Highveld Bank, 12 Dec, 16:42,
   /// done".
-  String get semanticsLabel => '$title, $time, ${switch (state) {
-    TimelineStepState.done => 'done',
-    TimelineStepState.current => 'in progress',
-    TimelineStepState.failed => 'failed',
-  }}';
+  String get semanticsLabel =>
+      '$title, $time, ${switch (state) {
+        TimelineStepState.done => 'done',
+        TimelineStepState.current => 'in progress',
+        TimelineStepState.failed => 'failed',
+      }}';
 
   @override
   bool operator ==(Object other) =>
@@ -308,7 +309,8 @@ final class TransactionDetails {
     return switch (recipient.payoutMethod) {
       PayoutMethod.mobileWallet => 'Mobile wallet$account',
       PayoutMethod.bank => '$bank$account',
-      PayoutMethod.cashPickup => 'Cash pickup in ${recipient.city ?? 'Zimbabwe'}',
+      PayoutMethod.cashPickup =>
+        'Cash pickup in ${recipient.city ?? 'Zimbabwe'}',
     };
   }
 

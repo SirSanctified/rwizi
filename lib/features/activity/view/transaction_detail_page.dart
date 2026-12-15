@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
+import '../../../core/ui/snack.dart';
 import '../../../core/ui/status_pill.dart';
 import '../bloc/transaction_detail_cubit.dart';
 import '../transaction_details.dart';
@@ -212,7 +213,7 @@ class _Loaded extends StatelessWidget {
         Align(
           alignment: wide ? Alignment.centerLeft : Alignment.center,
           child: TextButton(
-            onPressed: () => _say(context, 'Help isn’t built yet.'),
+            onPressed: () => showSnack(context, 'Help isn’t built yet.'),
             child: const Text('Get help with this transfer'),
           ),
         ),
@@ -685,71 +686,12 @@ class _LinesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: wide ? 18 : 16,
-        vertical: wide ? 6 : 4,
-      ),
-      decoration: _cardDecoration(tokens, wide: wide),
-      child: Column(
-        children: [
-          for (var i = 0; i < lines.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: tokens.line),
-            _Line(line: lines[i]),
-          ],
+    return RwDetailRows(
+      rows: [
+        for (var i = 0; i < lines.length; i++) ...[
+          RwDetailRow(lines[i].label, value: lines[i].value),
         ],
-      ),
-    );
-  }
-}
-
-class _Line extends StatelessWidget {
-  const _Line({required this.line});
-
-  final DetailLine line;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    final valueStyle = RwType.label.tabular.copyWith(
-      fontSize: 14,
-      fontWeight: FontWeight.w800,
-    );
-    // Label and value read together: "Mum gets, $190.26".
-    return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Text(
-                line.label,
-                style: RwType.label.copyWith(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.inkMuted,
-                ),
-              ),
-            ),
-            const SizedBox(width: RwSpace.sm),
-            Flexible(
-              child: line.selectable
-                  ? SelectableText(
-                      line.value,
-                      textAlign: TextAlign.right,
-                      style: valueStyle,
-                    )
-                  : Text(
-                      line.value,
-                      textAlign: TextAlign.right,
-                      style: valueStyle,
-                    ),
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }
@@ -777,13 +719,7 @@ class _CopyAction extends StatelessWidget {
 
 void _copy(BuildContext context, TransactionDetails details) {
   unawaited(Clipboard.setData(ClipboardData(text: details.copyText)));
-  _say(context, 'Details copied');
-}
-
-void _say(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  showSnack(context, 'Details copied');
 }
 
 class _DetailSkeleton extends StatelessWidget {

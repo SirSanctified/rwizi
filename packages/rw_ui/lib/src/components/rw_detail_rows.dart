@@ -89,19 +89,22 @@ class _Row extends StatelessWidget {
               const SizedBox(width: RwSpace.sm),
               Flexible(
                 flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (row.value case final value?)
-                      Text(value, textAlign: TextAlign.end, style: valueStyle)
-                    else
-                      row.trailing!,
-                    if (row.below case final below?) ...[
-                      const SizedBox(height: RwSpace.xs),
-                      below,
+                child: Align(
+                  alignment: AlignmentGeometry.centerEnd,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (row.value case final value?)
+                        Text(value, textAlign: TextAlign.end, style: valueStyle)
+                      else
+                        row.trailing!,
+                      if (row.below case final below?) ...[
+                        const SizedBox(height: RwSpace.xs),
+                        below,
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],
