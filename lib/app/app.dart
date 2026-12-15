@@ -1,11 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
 import '../features/auth/bloc/auth_bloc.dart';
+import '../features/card/card.dart';
 import '../features/identity/bloc/identity_cubit.dart';
 import '../services/file_pick_service.dart';
 import '../services/permission_service.dart';
@@ -84,6 +86,22 @@ class RwiziApp extends StatelessWidget {
             transactions: context.read<TransactionRepository>(),
           ),
         ),
+        RepositoryProvider<CardRepository>(
+          create: (context) => MockCardRepository(
+            secrets,
+            wallets: context.read<WalletRepository>(),
+          ),
+        ),
+        RepositoryProvider<WalletProvisioningService>(
+          // The pretend phone has the wallet its platform would have.
+          create: (_) => MockWalletProvisioningService(
+            wallet: switch (defaultTargetPlatform) {
+              TargetPlatform.iOS => PhoneWallet.apple,
+              TargetPlatform.android => PhoneWallet.google,
+              _ => null,
+            },
+          ),
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -99,6 +117,12 @@ class RwiziApp extends StatelessWidget {
           BlocProvider<IdentityCubit>(
             create: (context) =>
                 IdentityCubit(context.read<KycRepository>())..start(),
+          ),
+          BlocProvider<CardCubit>(
+            create: (context) => CardCubit(
+              cards: context.read<CardRepository>(),
+              wallets: context.read<WalletProvisioningService>(),
+            )..start(),
           ),
         ],
         child: BlocSelector<SettingsCubit, SettingsState, ThemeMode>(

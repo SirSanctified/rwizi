@@ -4,6 +4,8 @@ import '../theme/rw_metrics.dart';
 import '../theme/rw_tokens.dart';
 import '../theme/rw_type.dart';
 
+import 'rw_skeleton.dart';
+
 /// The Rwizi card as a picture: active, frozen or loading.
 ///
 /// It only draws what it's given: the app decides the status words, so the
@@ -60,7 +62,8 @@ class RwCardTile extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: 'Rwizi ${kindLabel.toLowerCase()} card ending $last4, '
+      label:
+          'Rwizi ${kindLabel.toLowerCase()} card ending $last4, '
           '$holderName, $statusLabel',
       excludeSemantics: true,
       child: AnimatedContainer(
@@ -207,15 +210,6 @@ class _Skeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RwTokens.of(context);
-    Widget bar(double width, double height) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: t.skeleton,
-        borderRadius: BorderRadius.circular(height / 2),
-      ),
-    );
-
     return Semantics(
       label: 'Loading your card',
       liveRegion: true,
@@ -231,14 +225,21 @@ class _Skeleton extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
+              const Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [bar(64, 16), bar(56, 20)],
+                children: [
+                  RwSkeleton.bar(width: 64, height: 16),
+                  RwSkeleton.bar(width: 56, height: 20),
+                ],
               ),
-              bar(40, 30),
-              Column(
+              const RwSkeleton.bar(width: 40, height: 30),
+              const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [bar(120, 16), const SizedBox(height: 8), bar(160, 10)],
+                children: [
+                  RwSkeleton.bar(width: 120, height: 16),
+                  SizedBox(height: 8),
+                  RwSkeleton.bar(width: 160, height: 10),
+                ],
               ),
             ],
           ),

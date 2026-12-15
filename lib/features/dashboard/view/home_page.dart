@@ -9,7 +9,7 @@ import '../../../app/settings_cubit.dart';
 import '../../../core/navigation/app_tabs.dart';
 import '../../../core/ui/status_pill.dart';
 import '../../activity/activity.dart';
-import '../../card/view/card_page.dart';
+import '../../card/card.dart';
 import '../../identity/bloc/identity_cubit.dart';
 import '../../kyc/kyc_flow.dart';
 import '../bloc/dashboard_cubit.dart';
@@ -653,19 +653,30 @@ class _CardTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = RwTokens.of(context);
-    // The card's phone-wallet status arrives with flow B (CardCubit). Until
-    // then the card isn't in any wallet, which is what this shows.
+    // A record, so the tile rebuilds only when one of the three changes.
+    final (ready, status, frozen) = context.select(
+      (CardCubit cubit) => (
+        cubit.state.load == CardLoad.ready,
+        cubit.state.walletStatus,
+        cubit.state.card?.frozen ?? false,
+      ),
+    );
+
     return _Tile(
+      // Card left the tab bar for Send, so it opens inside the Home tab.
       onTap: () =>
           Navigator.of(context)
               .push(MaterialPageRoute<void>(builder: (_) => const CardPage())),
-      semanticsLabel:
-          'Rwizi debit card ending $last4. Not in your phone wallet',
+      semanticsLabel: [
+        'Rwizi debit card ending $last4',
+        if (frozen) 'frozen',
+        if (ready) status.spoken,
+      ].join('. '),
       leading: Container(
         width: 36,
         height: 24,
         decoration: BoxDecoration(
-          color: tokens.card,
+          color: frozen ? tokens.cardFrozen : tokens.card,
           borderRadius: BorderRadius.circular(5),
         ),
         alignment: Alignment.bottomLeft,
@@ -679,9 +690,11 @@ class _CardTile extends StatelessWidget {
           ),
         ),
       ),
-      pill: const StatusPill(label: 'Not in wallet', tone: RwTone.neutral),
+      pill: ready
+          ? StatusPill(label: status.label, tone: status.tone)
+          : const SizedBox.shrink(),
       title: 'Rwizi card',
-      detail: 'Debit •• $last4',
+      detail: frozen ? 'Frozen · •• $last4' : 'Debit •• $last4',
     );
   }
 }
