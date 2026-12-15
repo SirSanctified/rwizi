@@ -10,7 +10,7 @@ import '../../activity/activity.dart';
 import '../bloc/send_cubit.dart';
 import '../recipient_text.dart';
 import '../send_flow.dart';
-import 'pin_sheet.dart';
+import '../../../core/ui/snack.dart';
 import 'transfer_result_page.dart';
 import 'widgets/rate_lock_chip.dart';
 
@@ -25,24 +25,25 @@ class SendReviewPage extends StatefulWidget {
 class _SendReviewPageState extends State<SendReviewPage> {
   Future<void> _send() async {
     final cubit = context.read<SendCubit>();
-
-    // An ended lock would only come back declined (RATE-409), so get a new
-    // rate first and let them look at it.
-    if (!cubit.quoteLocked) {
-      await cubit.refreshQuote();
-      if (mounted) {
-        _say('The rate lock ended, so here’s a new rate. Check it, then send.');
-      }
-      return;
-    }
-
-    final outcome = await showPinSheet(context);
+    final state = cubit.state;
+    final total = state.quote!.totalFor(state.sendPence ?? 0);
+    final outcome = await showRwPinSheet<TransferResult>(
+      context,
+      title: 'Enter your PIN to send',
+      message: 'You pay ${Formats.gbp(total)} to ${state.recipient.shortName}',
+      footnote: 'Transfers always need your PIN, even with Face ID on.',
+      busyLabel: 'Sending…',
+      pinLength: PinRules.length,
+      // A right PIN sends in the same step; approve returns null for a
+      // wrong PIN, which is the sheet's "try again".
+      onSubmit: cubit.approve,
+    );
     if (!mounted || outcome == null) return;
 
     switch (outcome) {
-      case PinTooManyTries():
-        _say('Too many wrong PINs. Nothing was sent.');
-      case PinApproved(:final result):
+      case RwPinTooManyTries():
+        showSnack(context, 'Too many wrong PINs. Nothing was sent.');
+      case RwPinAccepted(value: final result):
         await _handle(result);
     }
   }
@@ -59,7 +60,8 @@ class _SendReviewPageState extends State<SendReviewPage> {
       case TransferDeclined(reason: DeclineReason.quoteExpired):
         await context.read<SendCubit>().refreshQuote();
         if (mounted) {
-          _say(
+          showSnack(
+            context,
             'The rate changed before we could send. Nothing was sent: check '
             'the new rate, then send.',
           );
@@ -113,15 +115,8 @@ class _SendReviewPageState extends State<SendReviewPage> {
     }
   }
 
-  void _say(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
   @override
   Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
     final state = context.watch<SendCubit>().state;
     final recipient = state.recipient;
     final quote = state.quote!;
@@ -160,25 +155,37 @@ class _SendReviewPageState extends State<SendReviewPage> {
                         receiveCents: quote.receiveCentsFor(send),
                       ),
                       const SizedBox(height: RwSpace.md),
-                      _Rows(
-                        children: [
-                          _Row('To', recipient.displayName),
-                          _Row('Paid to', recipient.accountLine),
-                          _Row('Arrives', recipient.arrivalNote),
+                      RwDetailRows(
+                        rows: [
+                          RwDetailRow('To', value: recipient.displayName),
+                          RwDetailRow('Paid to', value: recipient.accountLine),
+                          RwDetailRow('Arrives', value: recipient.arrivalNote),
                         ],
                       ),
                       const SizedBox(height: RwSpace.sm),
-                      _Rows(
-                        children: [
-                          _Row('You send', Formats.gbp(send), tabular: true),
-                          _Row(
-                            'Transfer fee',
-                            Formats.gbp(quote.feePence),
+                      RwDetailRows(
+                        rows: [
+                          RwDetailRow('To', value: recipient.displayName),
+                          RwDetailRow('Paid to', value: recipient.accountLine),
+                          RwDetailRow('Arrives', value: recipient.arrivalNote),
+                        ],
+                      ),
+                      const SizedBox(height: RwSpace.sm),
+                      RwDetailRows(
+                        rows: [
+                          RwDetailRow(
+                            'You send',
+                            value: Formats.gbp(send),
                             tabular: true,
                           ),
-                          _Row(
+                          RwDetailRow(
+                            'Transfer fee',
+                            value: Formats.gbp(quote.feePence),
+                            tabular: true,
+                          ),
+                          RwDetailRow(
                             'Exchange rate',
-                            '£1 = \$${quote.rate}',
+                            value: '£1 = \$${quote.rate}',
                             tabular: true,
                             below: RateLockChip(
                               lockedUntil: quote.lockedUntil,
@@ -187,37 +194,18 @@ class _SendReviewPageState extends State<SendReviewPage> {
                                   context.read<SendCubit>().refreshQuote(),
                             ),
                           ),
-                          _Row(
+                          RwDetailRow(
                             'You pay',
-                            Formats.gbp(quote.totalFor(send)),
+                            value: Formats.gbp(quote.totalFor(send)),
                             tabular: true,
                             strong: true,
                           ),
                         ],
                       ),
                       const SizedBox(height: RwSpace.sm),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 1),
-                            child: Icon(
-                              Icons.info_outline_rounded,
-                              size: 16,
-                              color: tokens.inkMuted,
-                            ),
-                          ),
-                          const SizedBox(width: RwSpace.xs),
-                          Expanded(
-                            child: Text(
-                              'Check the details: once it’s sent, a transfer '
-                              'can’t be cancelled.',
-                              style: RwType.caption.copyWith(
-                                color: tokens.inkMuted,
-                              ),
-                            ),
-                          ),
-                        ],
+                      const RwNote(
+                        'Check the details: once it’s sent, a transfer can’t '
+                        'be cancelled.',
                       ),
                     ],
                   ),
@@ -292,98 +280,6 @@ class _Headline extends StatelessWidget {
   }
 }
 
-/// A card of label-value rows with hairlines between them.
-class _Rows extends StatelessWidget {
-  const _Rows({required this.children});
-
-  final List<_Row> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: RwSpace.md),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        border: Border.all(color: tokens.line),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: tokens.line),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row(
-    this.label,
-    this.value, {
-    this.tabular = false,
-    this.strong = false,
-    this.below,
-  });
-
-  final String label;
-  final String value;
-  final bool tabular;
-  final bool strong;
-
-  /// Extra content under the value, like the rate lock.
-  final Widget? below;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    var valueStyle = (strong ? RwType.title : RwType.label).copyWith(
-      fontSize: strong ? null : 14,
-      fontWeight: FontWeight.w800,
-    );
-    if (tabular) valueStyle = valueStyle.tabular;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: RwSpace.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: (strong ? RwType.body : RwType.label).copyWith(
-                fontSize: strong ? null : 14,
-                fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
-                color: strong ? tokens.ink : tokens.inkMuted,
-              ),
-            ),
-          ),
-          const SizedBox(width: RwSpace.sm),
-          Flexible(
-            flex: 2,
-            child: Align(
-              alignment: AlignmentGeometry.centerEnd,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(value, textAlign: TextAlign.end, style: valueStyle),
-                  if (below case final below?) ...[
-                    const SizedBox(height: RwSpace.xs),
-                    below,
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Debug builds only: makes the mock fail the next send, so each failure
 /// page can be seen without special amounts or names.
 class _DebugFailMenu extends StatelessWidget {
@@ -399,15 +295,7 @@ class _DebugFailMenu extends StatelessWidget {
       icon: const Icon(Icons.bug_report_outlined),
       onSelected: (failure) {
         repository.failNextSend(failure);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                'Debug: the next send will fail (${failure.name}).',
-              ),
-            ),
-          );
+        showSnack(context, 'Debug: the next send will fail (${failure.name}).');
       },
       itemBuilder: (_) => const [
         PopupMenuItem(
