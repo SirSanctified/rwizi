@@ -21,3 +21,5 @@ export 'src/components/rw_panel.dart';
 export 'src/components/rw_pin_sheet.dart';
 export 'src/components/rw_skeleton.dart';
 export 'src/components/rw_tip_list.dart';
+export 'src/components/rw_card_tile.dart';
+export 'src/components/rw_wallet_button.dart';
