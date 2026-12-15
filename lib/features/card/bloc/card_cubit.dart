@@ -15,11 +15,9 @@ export 'card_state.dart';
 /// conversations with the person, not state.
 class CardCubit extends Cubit<CardState> {
   CardCubit({
-    required CardRepository cards,
-    required WalletProvisioningService wallets,
-  }) : _cards = cards,
-       _wallets = wallets,
-       super(const CardState());
+    required this._cards,
+    required this._wallets,
+  }) : super(const CardState());
 
   final CardRepository _cards;
   final WalletProvisioningService _wallets;

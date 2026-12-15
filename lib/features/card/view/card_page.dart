@@ -406,68 +406,20 @@ class _Controls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    final rowText = RwType.body.copyWith(fontWeight: FontWeight.w700);
-
-    return RwPanel(
-      child: Column(
-        children: [
-          MergeSemantics(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('Freeze card', style: rowText),
-                        if (frozen)
-                          Text(
-                            'Card payments are paused.',
-                            style: RwType.caption.copyWith(
-                              color: tokens.inkMuted,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  // Adaptive: an iOS switch on iPhone, Material on Android.
-                  Switch.adaptive(
-                    value: frozen,
-                    onChanged: busy ? null : onFreeze,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Divider(height: 1, color: tokens.line),
-          InkWell(
-            onTap: onShowNumber,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
-              child: Row(
-                children: [
-                  Expanded(child: Text('Show card number', style: rowText)),
-                  Text(
-                    'Needs your PIN',
-                    style: RwType.label.copyWith(
-                      fontSize: 14,
-                      color: tokens.inkMuted,
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: tokens.inkMuted,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+    return RwRowGroup(
+      children: [
+        RwSwitchRow(
+          label: 'Freeze card',
+          subtitle: frozen ? 'Card payments are paused.' : null,
+          value: frozen,
+          onChanged: busy ? null : onFreeze,
+        ),
+        RwLinkRow(
+          label: 'Show card number',
+          value: 'Needs your PIN',
+          onTap: onShowNumber,
+        ),
+      ],
     );
   }
 }

@@ -15,8 +15,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({
     required this._pins,
     DateTime Function()? now,
-    this.lockAfter = const Duration(seconds: 60),
+    Duration Function()? lockAfter,
   }) : _now = now ?? DateTime.now,
+       _lockAfter = lockAfter ?? _oneMinute,
        super(const AuthState()) {
     // One handler for every event, one at a time: an unlock attempt, a lock
     // and a sign-out can never interleave.
@@ -28,8 +29,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   /// Injected so tests can move time forward without waiting.
   final DateTime Function() _now;
 
-  /// How long the app may sit in the background before it locks.
-  final Duration lockAfter;
+  /// How long the app may sit in the background before it locks. A
+  /// function, read each time the app comes back, so a change in Profile
+  /// applies straight away (app.dart passes the saved setting).
+  final Duration Function() _lockAfter;
+
+  static Duration _oneMinute() => const Duration(minutes: 1);
 
   StreamSubscription<bool>? _pinSubscription;
   DateTime? _hiddenAt;
@@ -44,6 +49,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       AppShown() => _onShown(emit),
       UnlockRequested(:final pin) => _onUnlockRequested(pin, emit),
       SignOutRequested() => _onSignOutRequested(),
+      BiometricUnlocked() => _onBiometricUnlocked(emit),
     };
   }
 
@@ -90,7 +96,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final hiddenAt = _hiddenAt;
     _hiddenAt = null;
     if (hiddenAt == null || state.status != AuthStatus.signedIn) return;
-    if (_now().difference(hiddenAt) >= lockAfter) {
+    if (_now().difference(hiddenAt) >= _lockAfter()) {
       emit(state.copyWith(isLocked: true, unlockFailed: false));
     }
   }
@@ -146,6 +152,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     // The PIN stream then reports false, which signs the app out. One
     // source of truth, so there's no second emit to keep in step.
     await _pins.deletePin();
+  }
+
+  Future<void> _onBiometricUnlocked(Emitter<AuthState> emit) async {
+    // A PIN check already running wins; its answer arrives next.
+    if (!state.isLocked || state.isChecking) return;
+    emit(state.copyWith(isLocked: false, unlockFailed: false));
   }
 
   @override

@@ -347,9 +347,25 @@ class _KycDocumentPageState extends State<KycDocumentPage> with RouteAware {
                     children: [
                       const _StepProgress(),
                       const SizedBox(height: RwSpace.md),
-                      _DocumentSegments(
+                      RwSegmentedControl<DocumentType>(
+                        semanticLabel: 'Document',
+                        segments: const [
+                          RwSegment(
+                            value: DocumentType.passport,
+                            label: 'Passport',
+                          ),
+                          RwSegment(
+                            value: DocumentType.nationalId,
+                            label: 'National ID',
+                          ),
+                          RwSegment(
+                            value: DocumentType.drivingLicence,
+                            label: 'Licence',
+                          ),
+                        ],
                         selected: flow.documentType,
-                        onSelected: flow.isSavingPhoto ? null : _switchDocument,
+                        // Null while a photo is saving.
+                        onChanged: flow.isSavingPhoto ? null : _switchDocument,
                       ),
                       const SizedBox(height: RwSpace.md),
                       _PreviewBox(
@@ -475,102 +491,6 @@ class _StepProgress extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Passport, National ID, Licence. Move it to rw_ui as RwSegmentedControl
-/// once a second screen needs one.
-class _DocumentSegments extends StatelessWidget {
-  const _DocumentSegments({required this.selected, required this.onSelected});
-
-  final DocumentType selected;
-
-  /// Null while a photo is saving.
-  final ValueChanged<DocumentType>? onSelected;
-
-  static String _label(DocumentType type) => switch (type) {
-    DocumentType.passport => 'Passport',
-    DocumentType.nationalId => 'National ID',
-    DocumentType.drivingLicence => 'Licence',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    final onSelected = this.onSelected;
-    return Semantics(
-      container: true,
-      label: 'Document',
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: tokens.surface,
-          borderRadius: BorderRadius.circular(RwRadius.pill),
-          border: Border.all(color: tokens.line),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(RwSpace.xxs),
-          child: Row(
-            children: [
-              for (final type in DocumentType.values)
-                Expanded(
-                  child: _Segment(
-                    label: _label(type),
-                    selected: type == selected,
-                    onTap: onSelected == null ? null : () => onSelected(type),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  const _Segment({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = RwTokens.of(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      child: Material(
-        color: selected ? tokens.ink : Colors.transparent,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: RwSpace.xxs),
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  style: RwType.label.copyWith(
-                    color: selected ? tokens.onInk : tokens.ink,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

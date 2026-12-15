@@ -12,6 +12,8 @@ import '../features/identity/bloc/identity_cubit.dart';
 import '../services/file_pick_service.dart';
 import '../services/permission_service.dart';
 import '../services/camera_service.dart';
+import '../services/biometric_service.dart';
+import '../services/platform_info.dart';
 import 'app_gate.dart';
 import 'auto_lock.dart';
 import 'settings_cubit.dart';
@@ -102,15 +104,29 @@ class RwiziApp extends StatelessWidget {
             },
           ),
         ),
+        RepositoryProvider<ProfileRepository>(
+          create: (_) => MockProfileRepository(
+            () => rootBundle.loadString('assets/mock/profile.json'),
+          ),
+        ),
+        RepositoryProvider<BiometricService>(
+          create: (_) => LocalAuthBiometricService(),
+        ),
+        RepositoryProvider<PlatformInfo>(
+          create: (_) => const ChannelPlatformInfo(),
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider<SettingsCubit>.value(value: settings),
           // Read at once by AppGate, so lazy creation makes no difference.
           BlocProvider<AuthBloc>(
-            create: (context) =>
-                AuthBloc(pins: context.read<PinRepository>())
-                  ..add(const AuthStarted()),
+            create: (context) => AuthBloc(
+              pins: context.read<PinRepository>(),
+              // Read each time the app comes back, so a change in Profile
+              // counts from the next time the app is hidden.
+              lockAfter: () => settings.state.autoLock.duration,
+            )..add(const AuthStarted()),
           ),
           // Created when Home or Profile first reads it. Its stream starts
           // with the current status, so starting late misses nothing.

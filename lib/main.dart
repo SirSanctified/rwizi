@@ -64,7 +64,7 @@ Future<void> main() async {
 /// (showLicensePage), next to the packages' licences.
 void _registerFontLicence() {
   LicenseRegistry.addLicense(() async* {
-    final text = await rootBundle.loadString('assets/fonts/manrope/OFL.txt');
+    final text = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(<String>['Manrope'], text);
   });
 }

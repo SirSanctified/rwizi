@@ -52,7 +52,7 @@ void main() {
     expect(
       tester.getSemantics(find.text('Light')),
       // containsSemantics checks only what's listed here.
-      containsSemantics(
+      isSemantics(
         label: 'Light',
         isButton: true,
         isSelected: true,
@@ -69,7 +69,7 @@ void main() {
 
     expect(
       tester.getSemantics(find.text('Dark')),
-      containsSemantics(label: 'Dark', isButton: true, isEnabled: false),
+      isSemantics(label: 'Dark', isButton: true, isEnabled: false),
     );
     semantics.dispose();
   });

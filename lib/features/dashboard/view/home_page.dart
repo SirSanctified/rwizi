@@ -310,7 +310,7 @@ class _BalanceCard extends StatelessWidget {
                     duration: RwMotion.of(context, RwMotion.fast),
                     layoutBuilder: (current, previous) => Stack(
                       alignment: Alignment.centerLeft,
-                      children: [...previous, if (current != null) current],
+                      children: [...previous, ?current],
                     ),
                     child: Text(
                       hidden ? '£••••••' : Formats.gbp(wallet.balancePence),

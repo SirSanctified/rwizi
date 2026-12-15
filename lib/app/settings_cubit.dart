@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../services/settings_store.dart';
+import '../core/settings/auto_lock_delay.dart';
 
 /// App-wide settings. Only the theme for now; hide balance, biometric unlock
 /// and auto-lock join it later, each as one more field.
@@ -11,17 +12,33 @@ class SettingsState {
   const SettingsState({
     this.themeMode = ThemeMode.system,
     this.hideBalance = true,
+    this.biometricUnlock = false,
+    this.autoLock = AutoLockDelay.standard,
   });
 
   /// System, Light or Dark, from Profile.
   final ThemeMode themeMode;
   final bool hideBalance;
 
+  /// Unlock with Face ID or a fingerprint instead of the PIN. Sending
+  /// money still asks for the PIN.
+  final bool biometricUnlock;
+
+  /// How long the app may sit in the background before it locks.
+  final AutoLockDelay autoLock;
+
   /// A copy with the given fields changed.
-  SettingsState copyWith({ThemeMode? themeMode, bool? hideBalance}) {
+  SettingsState copyWith({
+    ThemeMode? themeMode,
+    bool? hideBalance,
+    bool? biometricUnlock,
+    AutoLockDelay? autoLock,
+  }) {
     return SettingsState(
       themeMode: themeMode ?? this.themeMode,
       hideBalance: hideBalance ?? this.hideBalance,
+      biometricUnlock: biometricUnlock ?? this.biometricUnlock,
+      autoLock: autoLock ?? this.autoLock,
     );
   }
 
@@ -31,10 +48,13 @@ class SettingsState {
   bool operator ==(Object other) =>
       other is SettingsState &&
       other.themeMode == themeMode &&
-      other.hideBalance == hideBalance;
+      other.hideBalance == hideBalance &&
+      other.biometricUnlock == biometricUnlock &&
+      other.autoLock == autoLock;
 
   @override
-  int get hashCode => Object.hash(themeMode, hideBalance);
+  int get hashCode =>
+      Object.hash(themeMode, hideBalance, biometricUnlock, autoLock);
 }
 
 /// Holds the settings, applies changes at once and saves them.
@@ -51,15 +71,20 @@ class SettingsCubit extends Cubit<SettingsState> {
   /// Reads the saved settings before the first frame, so someone who chose
   /// Dark never sees a flash of the light theme on launch.
   static Future<SettingsCubit> load(SettingsStore store) async {
-    final (themeMode, hideBalance) = await (
+    final (themeMode, hideBalance, biometricUnlock, autoLock) = await (
       store.readThemeMode(),
       store.readHideBalance(),
+      store.readBiometricUnlock(),
+      store.readAutoLock(),
     ).wait;
+
     return SettingsCubit(
       store,
       SettingsState(
         themeMode: themeMode ?? ThemeMode.system,
         hideBalance: hideBalance ?? false,
+        biometricUnlock: biometricUnlock ?? false,
+        autoLock: autoLock ?? AutoLockDelay.standard,
       ),
     );
   }
@@ -74,6 +99,29 @@ class SettingsCubit extends Cubit<SettingsState> {
     } on Exception catch (error, stackTrace) {
       // Reported to BlocObserver for logging; not shown to the person,
       // because the theme they picked is already on screen.
+      addError(error, stackTrace);
+    }
+  }
+
+  /// Applies at once and is saved; Profile checks the PIN and the
+  /// biometric itself before turning it on.
+  Future<void> setBiometricUnlock(bool on) async {
+    if (on == state.biometricUnlock) return;
+    emit(state.copyWith(biometricUnlock: on));
+    try {
+      await _store.writeBiometricUnlock(on);
+    } on Exception catch (error, stackTrace) {
+      addError(error, stackTrace);
+    }
+  }
+
+  /// AuthBloc reads the new delay the next time the app comes back.
+  Future<void> setAutoLock(AutoLockDelay delay) async {
+    if (delay == state.autoLock) return;
+    emit(state.copyWith(autoLock: delay));
+    try {
+      await _store.writeAutoLock(delay);
+    } on Exception catch (error, stackTrace) {
       addError(error, stackTrace);
     }
   }

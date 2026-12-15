@@ -4,6 +4,8 @@ import 'package:rw_core/rw_core.dart';
 import 'package:rw_ui/rw_ui.dart';
 
 import '../bloc/auth_bloc.dart';
+import '../../../app/settings_cubit.dart';
+import '../../../services/biometric_service.dart';
 
 /// The PIN screen that covers the app when it locks.
 ///
@@ -21,6 +23,40 @@ class _UnlockPageState extends State<UnlockPage> {
   // The digits stay in this widget until all six are in; then they go to
   // AuthBloc and are cleared at once.
   String _entry = '';
+
+  /// What the phone unlocks with, once checked, and only if the person
+  /// turned it on in Profile. Null leaves the keypad's gap empty.
+  BiometricKind? _biometric;
+
+  @override
+  void initState() {
+    super.initState();
+    // After the first frame, so the lock is on screen before the system
+    // prompt slides over it.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offerBiometrics());
+  }
+
+  Future<void> _offerBiometrics() async {
+    if (!context.read<SettingsCubit>().state.biometricUnlock) return;
+    final kind = await context.read<BiometricService>().available();
+    // Face ID removed in the phone's settings since: just the keypad.
+    if (!mounted || kind == null) return;
+    setState(() => _biometric = kind);
+    await _useBiometrics();
+  }
+
+  /// The system prompt. Cancelling or failing leaves the keypad, which
+  /// always works.
+  Future<void> _useBiometrics() async {
+    final kind = _biometric;
+    if (kind == null) return;
+    final passed = await context.read<BiometricService>().authenticate(
+      'Unlock Rwizi with ${kind.label}',
+    );
+    if (passed && mounted) {
+      context.read<AuthBloc>().add(const BiometricUnlocked());
+    }
+  }
 
   void _onDigit(int digit) {
     if (_entry.length == PinRules.length) return;
@@ -76,6 +112,11 @@ class _UnlockPageState extends State<UnlockPage> {
                 enabled: !checking,
                 onDigit: _onDigit,
                 onDelete: _onDelete,
+                onBiometric: _biometric == null ? null : _useBiometrics,
+                biometricLabel: 'Unlock with ${_biometric?.label ?? ''}',
+                biometricIcon: _biometric == BiometricKind.face
+                    ? Icons.face_outlined
+                    : Icons.fingerprint,
               ),
             ],
           ),

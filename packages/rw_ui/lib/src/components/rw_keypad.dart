@@ -15,6 +15,9 @@ class RwKeypad extends StatelessWidget {
     required this.onDigit,
     required this.onDelete,
     this.enabled = true,
+    this.onBiometric,
+    this.biometricLabel = 'Unlock with biometrics',
+    this.biometricIcon = Icons.fingerprint,
     super.key,
   });
 
@@ -23,6 +26,13 @@ class RwKeypad extends StatelessWidget {
 
   /// False while the PIN is being saved or checked.
   final bool enabled;
+
+  /// Shows the biometric key in the bottom-left gap. Null leaves the gap.
+  final VoidCallback? onBiometric;
+
+  /// What screen readers say for that key: "Unlock with Face ID".
+  final String biometricLabel;
+  final IconData biometricIcon;
 
   static const List<List<int>> _rows = <List<int>>[
     <int>[1, 2, 3],
@@ -58,7 +68,19 @@ class RwKeypad extends StatelessWidget {
             _KeyRow(children: [for (final digit in row) digitKey(digit)]),
           _KeyRow(
             children: [
-              const SizedBox.shrink(),
+              if (onBiometric case final onBiometric?)
+                _Key(
+                  label: biometricLabel,
+                  filled: false,
+                  onPressed: enabled ? onBiometric : null,
+                  child: Icon(
+                    biometricIcon,
+                    size: 30,
+                    color: enabled ? t.primary : t.disabledInk,
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
               digitKey(0),
               _Key(
                 label: 'Delete',

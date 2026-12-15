@@ -35,6 +35,12 @@ final class SignOutRequested extends AuthEvent {
   const SignOutRequested();
 }
 
+/// The system Face ID or fingerprint prompt passed (see UnlockPage). It
+/// only unlocks the app: sending money still asks for the PIN.
+final class BiometricUnlocked extends AuthEvent {
+  const BiometricUnlocked();
+}
+
 /// Internal: the PIN repository reported a change. Private, so no screen
 /// can pretend a PIN exists.
 final class _PinChanged extends AuthEvent {

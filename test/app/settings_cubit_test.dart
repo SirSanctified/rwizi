@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rwizi/app/settings_cubit.dart';
+import 'package:rwizi/core/settings/auto_lock_delay.dart';
 import 'package:rwizi/services/settings_store.dart';
 
 /// Stands in for secure storage, so these tests need no platform channels.
@@ -28,6 +29,30 @@ class _FakeSettingsStore implements SettingsStore {
   @override
   Future<void> writeHideBalance(bool hideBalance) {
     // TODO: implement writeBalanceStatus
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<AutoLockDelay?> readAutoLock() {
+    // TODO: implement readAutoLock
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<bool?> readBiometricUnlock() {
+    // TODO: implement readBiometricUnlock
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> writeAutoLock(AutoLockDelay delay) {
+    // TODO: implement writeAutoLock
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> writeBiometricUnlock(bool on) {
+    // TODO: implement writeBiometricUnlock
     throw UnimplementedError();
   }
 }
